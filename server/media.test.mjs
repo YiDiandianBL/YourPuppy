@@ -1,6 +1,6 @@
 import { after, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb, resetDb } from './db.mjs';
@@ -61,5 +61,39 @@ describe('媒体文件存储', () => {
 
     const second = await store.migrateLegacy();
     assert.equal(second.messages, 0);
+  });
+
+  it('视频草稿保存到磁盘、绑定到消息，过期未发送的草稿会被清理', async () => {
+    const mp4 = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex');
+    const draft = await store.saveVideoDraft({ ownerId: 'u1', mime: 'video/mp4', buffer: mp4 });
+    assert.match(draft.url, /^\/api\/media\/med_[^/]+\/original$/);
+    assert.equal(draft.bytes, mp4.length);
+    const original = await store.read(draft.id, 'original');
+    assert.equal(original?.mime, 'video/mp4');
+    assert.deepEqual(original?.buffer, mp4);
+    assert.equal(await store.read(draft.id, 'thumb'), null);
+
+    assert.deepEqual(
+      store.attachVideoDrafts({ ids: [draft.id], senderId: 'u1', messageId: 'm1' }),
+      [true],
+    );
+    const attached = store.record(draft.id);
+    assert.equal(attached.owner_type, 'message_video');
+    assert.equal(attached.owner_id, 'm1');
+    assert.deepEqual(
+      store.attachVideoDrafts({ ids: [draft.id], senderId: 'u1', messageId: 'm2' }),
+      [false],
+    );
+
+    const abandoned = await store.saveVideoDraft({ ownerId: 'u1', mime: 'video/mp4', buffer: mp4 });
+    db.prepare('UPDATE media SET created_at = ? WHERE id = ?').run('2000-01-01T00:00:00.000Z', abandoned.id);
+    assert.equal(await store.deleteExpiredVideoDrafts(), 1);
+    assert.equal(store.record(abandoned.id), undefined);
+    await assert.rejects(access(join(dir, 'original', `${abandoned.id}.mp4`)));
+
+    await assert.rejects(
+      store.saveVideoDraft({ ownerId: 'u1', mime: 'video/mp4', buffer: Buffer.from('not a video') }),
+      /视频格式不正确/,
+    );
   });
 });

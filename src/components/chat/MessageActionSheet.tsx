@@ -103,7 +103,8 @@ export default function MessageActionSheet({
   };
 
   const preview = message
-    ? message.text.trim().slice(0, 24) || (message.images.length > 0 ? '[图片]' : '')
+    ? message.text.trim().slice(0, 24)
+      || (message.images.length > 0 ? '[图片]' : (message.videos?.length ?? 0) > 0 ? '[视频]' : '')
     : '';
 
   return (

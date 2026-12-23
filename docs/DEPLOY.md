@@ -100,7 +100,7 @@ server {
     listen 80;
     server_name puppy.example.com;
 
-    client_max_body_size 20m;
+    client_max_body_size 64m;
 
     location / {
         proxy_pass http://127.0.0.1:23872;
@@ -146,7 +146,7 @@ sudo chown -R puppy:puppy /opt/puppy/data /opt/puppy/apk
 sudo systemctl start puppy
 ```
 
-数据库和图片都是敏感数据，备份文件不要放到公开目录。
+数据库、图片和视频都是敏感数据，备份文件不要放到公开目录。
 
 ## 8. 升级
 
@@ -168,8 +168,9 @@ sudo systemctl restart puppy
 **App 提示 403“请升级到最新版”**  
 服务端设置了 `CLIENT_KEY`，但 App 的“服务器设置”里没有填同样的值。
 
-**图片上传 413**  
-Nginx `client_max_body_size` 太小，调到 20m 或更大。
+**图片或视频上传 413**
+
+Nginx `client_max_body_size` 太小；视频最大 50MB，建议调到 64m 或更大。
 
 **管理后台打不开**  
 确认 `STATIC_DIR` 指向包含 `admin.html` 的目录，并且进程用户有读权限。

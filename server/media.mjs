@@ -1,5 +1,6 @@
-// 媒体文件：把聊天/动态图片从 SQLite data URL 迁到服务器文件，
-// 并生成缩略图。存储层对外只暴露 save/read/delete，后续换对象存储时只改这里。
+// 媒体文件：聊天/动态图片与聊天视频存在服务器本地目录，
+// 图片会从 SQLite data URL 迁出并生成缩略图。存储层对外只暴露 save/read/delete，
+// 后续换对象存储时只改这里。
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative } from 'node:path';
@@ -20,6 +21,8 @@ const EXT_BY_MIME = {
   'image/webp': '.webp',
   'image/gif': '.gif',
   'image/avif': '.avif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
 };
 
 const MIME_BY_EXT = {
@@ -29,7 +32,24 @@ const MIME_BY_EXT = {
   '.webp': 'image/webp',
   '.gif': 'image/gif',
   '.avif': 'image/avif',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
 };
+
+export const VIDEO_MIME_TYPES = new Set(['video/mp4', 'video/webm']);
+
+/**
+ * 不解析视频内容，只核对容器开头的魔数，配合客户端声明的 MIME 防住明显的伪装文件。
+ * MP4 的 ftyp box 一般紧跟在前 4 字节 box 长度之后；WebM 以 EBML 头开头。
+ */
+export function matchesVideoSignature(buffer, mime) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  if (mime === 'video/mp4') return buffer.toString('latin1', 4, 8) === 'ftyp';
+  if (mime === 'video/webm') {
+    return buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3;
+  }
+  return false;
+}
 
 function parseDataUrl(dataUrl) {
   const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/.exec(String(dataUrl ?? ''));
@@ -148,11 +168,53 @@ export function createMediaStore({ db, mediaDir }) {
     return out;
   }
 
+  /**
+   * 视频先以独立草稿保存（owner_type=video_draft，owner_id=上传者），
+   * 发送消息时再绑定到 message_video，避免未通过校验的上传直接变成聊天内容。
+   */
+  async function saveVideoDraft({ ownerId, mime, buffer }) {
+    await ready;
+    if (!VIDEO_MIME_TYPES.has(mime) || !matchesVideoSignature(buffer, mime)) {
+      throw new Error('视频格式不正确');
+    }
+    const id = `med_${Date.now().toString(36)}${randomBytes(5).toString('hex')}`;
+    const file = join(originals, `${id}${safeExt(mime)}`);
+    await writeFile(file, buffer);
+    const sha256 = createHash('sha256').update(buffer).digest('hex');
+    db.prepare(
+      `INSERT INTO media (id, owner_type, owner_id, idx, mime, thumb_mime, bytes, width, height, sha256, file, thumb_file, created_at)
+       VALUES (?, 'video_draft', ?, 0, ?, '', ?, 0, 0, ?, ?, '', ?)`,
+    ).run(id, ownerId, mime, buffer.length, sha256, relative(root, file), nowIso());
+    return { id, url: urlFor(id, 'original'), mime, bytes: buffer.length };
+  }
+
+  /** 仅在消息写入的同一个事务内调用；有任意一条草稿不可用就由调用方回滚。 */
+  function attachVideoDrafts({ ids, senderId, messageId }) {
+    const update = db.prepare(
+      "UPDATE media SET owner_type = 'message_video', owner_id = ?, idx = ? WHERE id = ? AND owner_type = 'video_draft' AND owner_id = ?",
+    );
+    return ids.map((id, index) => update.run(messageId, index, id, senderId).changes === 1);
+  }
+
+  /** 清理上传后一直没发出去的视频草稿，避免半途放弃后长期占用磁盘。 */
+  async function deleteExpiredVideoDrafts(maxAgeMs = 24 * 60 * 60 * 1000) {
+    const cutoff = new Date(Date.now() - maxAgeMs).toISOString();
+    const rows = db
+      .prepare("SELECT * FROM media WHERE owner_type = 'video_draft' AND created_at < ?")
+      .all(cutoff);
+    for (const row of rows) {
+      db.prepare('DELETE FROM media WHERE id = ?').run(row.id);
+      await removeFiles(row);
+    }
+    return rows.length;
+  }
+
   async function read(id, variant = 'original') {
     const row = record(id);
     if (!row) return null;
     const useThumb = variant === 'thumb';
     const rel = useThumb ? row.thumb_file : row.file;
+    if (!rel) return null;
     const mime = useThumb ? row.thumb_mime || row.mime : row.mime;
     const file = join(root, rel);
     try {
@@ -194,7 +256,8 @@ export function createMediaStore({ db, mediaDir }) {
   }
 
   async function backup() {
-    const rows = db.prepare('SELECT * FROM media ORDER BY id').all();
+    // 未发送的视频草稿不属于已保存的聊天内容，不写进备份。
+    const rows = db.prepare("SELECT * FROM media WHERE owner_type <> 'video_draft' ORDER BY id").all();
     const out = [];
     for (const row of rows) {
       let data = '';
@@ -204,10 +267,12 @@ export function createMediaStore({ db, mediaDir }) {
       } catch {
         // 文件缺失时保留记录，导入端会跳过空数据
       }
-      try {
-        thumbData = (await readFile(join(root, row.thumb_file))).toString('base64');
-      } catch {
-        // 同上
+      if (row.thumb_file) {
+        try {
+          thumbData = (await readFile(join(root, row.thumb_file))).toString('base64');
+        } catch {
+          // 同上
+        }
       }
       out.push({ ...row, data, thumbData });
     }
@@ -240,7 +305,7 @@ export function createMediaStore({ db, mediaDir }) {
         row.height ?? 0,
         row.sha256 ?? '',
         relative(root, file),
-        relative(root, thumbFile),
+        row.thumbData ? relative(root, thumbFile) : '',
         row.created_at ?? nowIso(),
       );
     }
@@ -307,6 +372,9 @@ export function createMediaStore({ db, mediaDir }) {
     listFor,
     saveDataUrl,
     saveMany,
+    saveVideoDraft,
+    attachVideoDrafts,
+    deleteExpiredVideoDrafts,
     read,
     deleteById,
     deleteByOwner,

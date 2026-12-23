@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, ImageIcon, Quote, Send, ShieldOff, Users, X } from 'lucide-react';
+import { ArrowLeft, ImageIcon, Quote, Send, ShieldOff, Users, Video as VideoIcon, X } from 'lucide-react';
 import ImagePicker from '@/components/common/ImagePicker';
 import ImageViewer from '@/components/common/ImageViewer';
 import MediaImage from '@/components/common/MediaImage';
+import MediaVideo from '@/components/common/MediaVideo';
+import VideoPicker from '@/components/common/VideoPicker';
 import EmptyState from '@/components/common/EmptyState';
 import MessageActionSheet from '@/components/chat/MessageActionSheet';
 import SafetyMenu from '@/components/safety/SafetyMenu';
@@ -38,6 +40,7 @@ import { flushOutbox } from '@/lib/outbox-flush';
 import { unblockUser } from '@/lib/repo/safety';
 import { canModerate } from '@/lib/rules';
 import { formatDateTime } from '@/lib/time';
+import { uploadVideo } from '@/lib/video';
 import { useNotifications } from '@/contexts/notification-context';
 import type { IConversation, IMessage, IMessageReply, IUser } from '@/lib/types';
 
@@ -71,7 +74,9 @@ function QuotedMessage({
   const reply = message.replyTo;
   if (!reply) return null;
   const deleted = Boolean(reply.deleted);
-  const label = deleted ? '原消息已删除' : reply.text.trim() || (reply.image ? '[图片]' : '');
+  const label = deleted
+    ? '原消息已删除'
+    : reply.text.trim() || (reply.image ? '[图片]' : reply.video ? '[视频]' : '');
   const thumb = !deleted && reply.image ? reply.thumb : '';
 
   return (
@@ -90,6 +95,10 @@ function QuotedMessage({
       ) : reply.image && !deleted ? (
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-black/5">
           <ImageIcon className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+        </span>
+      ) : reply.video && !deleted ? (
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-black/5">
+          <VideoIcon className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
@@ -129,8 +138,10 @@ export default function ChatView({
   const { markConversationRead, setActiveConversation } = useNotifications();
   const [text, setText] = useState('');
   const [images, setImages] = useState<string[]>([]);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [outbox, setOutbox] = useState<IOutboxItem[]>([]);
   const [actionMessage, setActionMessage] = useState<IMessage | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<IMessage | null>(null);
@@ -284,16 +295,31 @@ export default function ChatView({
     event.preventDefault();
     if (sending) return;
     const content = text.trim();
-    if (!content && images.length === 0) return;
+    if (!content && images.length === 0 && !videoFile) return;
+    if (videoFile && !online) {
+      setError('当前离线，联网后才能发送视频');
+      return;
+    }
     setError('');
     setSending(true);
     try {
+      let videos: string[] = [];
+      if (videoFile) {
+        setUploading(true);
+        try {
+          const uploaded = await uploadVideo(videoFile);
+          videos = [uploaded.url];
+        } finally {
+          setUploading(false);
+        }
+      }
       const replySnapshot: IMessageReply | null = replyTo
         ? {
             id: replyTo.id,
             senderNickname: replyTo.senderNickname,
             text: replyTo.text,
             image: replyTo.images.length > 0,
+            video: (replyTo.videos?.length ?? 0) > 0,
             thumb: replyTo.imageThumbs?.[0] ?? replyTo.images[0] ?? '',
             deleted: false,
           }
@@ -305,11 +331,13 @@ export default function ChatView({
         senderAvatar: currentUser.avatar,
         text: content,
         images,
+        videos,
         replyToId: replyTo?.id,
         replyTo: replySnapshot,
       });
       setText('');
       setImages([]);
+      setVideoFile(null);
       setReplyTo(null);
       await refreshOutbox();
       if (online) {
@@ -321,6 +349,7 @@ export default function ChatView({
       setError(caught instanceof Error ? caught.message : '消息没有排进发件箱');
     } finally {
       setSending(false);
+      setUploading(false);
     }
   };
 
@@ -556,10 +585,12 @@ export default function ChatView({
             ) : null}
             {displayMessages.map((message) => {
               const mine = message.senderId === currentUser.id;
+              // 刚发出的消息会从本地待发件箱里的临时 id 换成服务端 id，用 clientId 当 key 才不会重新挂载视频播放器。
+              const messageKey = message.clientId ? `${message.senderId}:${message.clientId}` : message.id;
 
             return (
               <div
-                key={message.id}
+                key={messageKey}
                 id={`message-${message.id}`}
                 className={`scroll-mt-24 rounded-2xl transition-colors duration-500 ${
                   mine ? 'flex items-end justify-end gap-1.5' : 'flex items-end justify-start gap-1.5'
@@ -623,7 +654,7 @@ export default function ChatView({
                           <div className="mt-1 grid grid-cols-2 gap-1">
                             {message.images.map((url, index) => (
                               <button
-                                key={`${message.id}-${index}`}
+                                key={`${messageKey}-${index}`}
                                 type="button"
                                 className="tap overflow-hidden rounded-xl"
                                 aria-label={`查看第 ${index + 1} 张聊天图片`}
@@ -640,10 +671,17 @@ export default function ChatView({
                             ))}
                           </div>
                         ) : null}
+                        {(message.videos?.length ?? 0) > 0 ? (
+                          <div className="mt-1 space-y-1">
+                            {message.videos?.map((url, index) => (
+                              <MediaVideo key={`${messageKey}-video-${index}`} src={url} />
+                            ))}
+                          </div>
+                        ) : null}
                       </>
                     )}
                   </div>
-                  <div className="mt-0.5 flex items-center gap-2 px-1">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 px-1">
                     <span className="text-[10px] text-muted-foreground">
                       {formatDateTime(message.createdAt)}
                     </span>
@@ -657,7 +695,9 @@ export default function ChatView({
                         title={message.outboxError || undefined}
                       >
                         {message.outboxStatus === 'failed'
-                          ? '发送失败'
+                          ? message.outboxError
+                            ? `发送失败：${message.outboxError}`
+                            : '发送失败'
                           : message.outboxStatus === 'sending'
                             ? '发送中…'
                             : '等待发送'}
@@ -724,7 +764,10 @@ export default function ChatView({
               mirror: 0,
             }}
           />
-          <ImagePicker images={images} onChange={setImages} disabled={sending} />
+          <div className="flex flex-wrap items-end gap-2">
+            <ImagePicker images={images} onChange={setImages} disabled={sending} />
+            <VideoPicker video={videoFile} onChange={setVideoFile} disabled={sending} />
+          </div>
           {replyTo ? (
             <div className="mt-1 flex items-center gap-2 rounded-xl bg-white/70 px-2.5 py-1.5">
               <Quote className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -733,7 +776,8 @@ export default function ChatView({
                   回复 {replyTo.senderNickname}
                 </p>
                 <p className="truncate text-[11px] text-foreground/75">
-                  {replyTo.text.trim() || (replyTo.images.length > 0 ? '[图片]' : '')}
+                  {replyTo.text.trim()
+                    || (replyTo.images.length > 0 ? '[图片]' : (replyTo.videos?.length ?? 0) > 0 ? '[视频]' : '')}
                 </p>
               </div>
               {replyTo.images.length > 0 ? (
@@ -743,6 +787,11 @@ export default function ChatView({
                   alt=""
                   className="h-8 w-8 shrink-0 rounded-md object-cover"
                 />
+              ) : null}
+              {replyTo.images.length === 0 && (replyTo.videos?.length ?? 0) > 0 ? (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-black/5">
+                  <VideoIcon className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                </span>
               ) : null}
               <button
                 type="button"
@@ -768,6 +817,7 @@ export default function ChatView({
               }
               maxLength={2000}
               rows={1}
+              disabled={sending}
               className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl bg-white/80"
             />
             <Button
@@ -775,11 +825,16 @@ export default function ChatView({
               size="icon"
               aria-label="发送"
               className="h-10 w-10 shrink-0 rounded-full"
-              disabled={sending || (!text.trim() && images.length === 0)}
+              disabled={sending || (!text.trim() && images.length === 0 && !videoFile)}
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
+          {uploading ? (
+            <p className="mt-1 text-xs text-muted-foreground" role="status">
+              视频上传中…
+            </p>
+          ) : null}
           {error ? <p className="mt-1 text-sm text-destructive">{error}</p> : null}
         </form>
       )}

@@ -167,6 +167,8 @@ export interface IMessageReply {
   text: string;
   /** 原消息里有没有图片 */
   image: boolean;
+  /** 原消息里有没有视频 */
+  video?: boolean;
   /** 原消息图片缩略图，原消息删除后仍保留快照 */
   thumb?: string;
   /** 原消息是否已删除；由服务端按当前状态返回 */
@@ -185,6 +187,8 @@ export interface IMessage {
   images: string[];
   /** 缩略图地址，与 images 一一对应 */
   imageThumbs?: string[];
+  /** 视频地址；新版本消息才有，旧服务或旧缓存里可能没有这个字段 */
+  videos?: string[];
   /** 引用的消息快照；没有引用时为 null */
   replyTo?: IMessageReply | null;
   /** 客户端生成的幂等标识；历史消息为空 */
@@ -249,4 +253,3 @@ export interface IBackupPayload {
     statuses: IPuppyStatus[];
   };
 }
-

@@ -114,8 +114,9 @@ export async function sendMessage(
   images: string[],
   replyToId?: string,
   clientId?: string,
+  videos: string[] = [],
 ): Promise<ISendResult> {
-  const contentError = validateMessageContent(text, images);
+  const contentError = validateMessageContent(text, images, videos);
   if (contentError) return { ok: false, message: contentError, status: 400 };
 
   try {
@@ -124,6 +125,7 @@ export async function sendMessage(
       {
         text,
         images,
+        videos,
         ...(replyToId ? { replyToId } : {}),
         ...(clientId ? { clientId } : {}),
       },

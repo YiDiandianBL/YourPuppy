@@ -16,6 +16,8 @@ export interface IOutboxItem {
   senderAvatar: string;
   text: string;
   images: string[];
+  /** 视频媒体地址；旧版本留在 IndexedDB 里的记录可能没有这个字段 */
+  videos?: string[];
   replyToId: string;
   replyTo: IMessageReply | null;
   createdAt: string;
@@ -32,6 +34,7 @@ export interface IEnqueueOutboxInput {
   senderAvatar?: string;
   text: string;
   images: string[];
+  videos?: string[];
   replyToId?: string;
   replyTo?: IMessageReply | null;
   createdAt?: string;
@@ -90,6 +93,7 @@ export async function enqueueOutbox(input: IEnqueueOutboxInput): Promise<IOutbox
     senderAvatar: input.senderAvatar ?? '',
     text: input.text.trim(),
     images: input.images.slice(0, 3),
+    videos: (input.videos ?? []).slice(0, 1),
     replyToId: input.replyToId ?? '',
     replyTo: input.replyTo ?? null,
     createdAt: input.createdAt ?? now,
@@ -174,6 +178,7 @@ export function outboxToMessage(item: IOutboxItem): IMessage {
     text: item.text,
     images: item.images,
     imageThumbs: [],
+    videos: item.videos ?? [],
     replyTo: item.replyTo,
     clientId: item.id,
     createdAt: item.createdAt,

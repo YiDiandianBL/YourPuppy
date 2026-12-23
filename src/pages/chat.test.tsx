@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { File as NodeFile } from 'node:buffer';
 import App from '@/app';
 import AuthProvider from '@/contexts/AuthProvider';
 import { resetDatabase } from '@/lib/db';
@@ -150,6 +151,37 @@ describe('收发消息', () => {
 
     const image = (await screen.findByAltText('聊天图片')) as HTMLImageElement;
     expect(image.src.startsWith('data:image/png') || image.src.startsWith('blob:')).toBe(true);
+  });
+
+  it('可以选择视频发送，点击播放时带登录态拉取视频', async () => {
+    const owner = await seedOwner();
+    const puppy = await seedPuppy();
+    await bindPuppy(owner, puppy);
+
+    setSession(puppy.id);
+    renderAt('/puppy/chat');
+    fireEvent.click(await screen.findByRole('button', { name: /橘猫/ }));
+
+    const bytes = Uint8Array.from(
+      '00000018667479706d703432000000006d70343269736f6d'.match(/../g) ?? [],
+      (pair) => parseInt(pair, 16),
+    );
+    // jsdom 的 File 不是 Node fetch（undici）认识的 BodyInit，上传测试用 Node 自带的 File。
+    const file = new NodeFile([bytes], 'puppy-clip.mp4', { type: 'video/mp4' }) as unknown as File;
+    const input = (await screen.findByLabelText('选择视频')) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(await screen.findByLabelText('已选视频预览')).toBeTruthy();
+    expect((screen.getByRole('button', { name: '发送' }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+
+    const play = await screen.findByRole('button', { name: /点击播放视频/ });
+    expect(screen.queryByLabelText('已选视频预览')).toBeNull();
+    fireEvent.click(play);
+
+    const player = (await screen.findByLabelText('聊天视频', {}, { timeout: 5000 })) as HTMLVideoElement;
+    expect(player.src.startsWith('blob:') || player.src.startsWith('data:')).toBe(true);
+    expect(player.getAttribute('aria-label')).toBe('聊天视频');
   });
 });
 

@@ -206,8 +206,8 @@ export function canModerate(
   return actor.role === 'owner' && actor.id === groupOwnerId && authorId !== groupOwnerId;
 }
 
-export function validateMessageContent(text: string, images: string[]): string | null {
-  if (!text.trim() && images.length === 0) return '请输入内容或添加图片';
+export function validateMessageContent(text: string, images: string[], videos: string[] = []): string | null {
+  if (!text.trim() && images.length === 0 && videos.length === 0) return '请输入内容或添加图片或视频';
   if (text.length > 2000) return '消息最多 2000 字';
   return null;
 }

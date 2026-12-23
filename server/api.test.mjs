@@ -2,6 +2,7 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, writeFile } from 'node:fs/promises';
+import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from './app.mjs';
@@ -27,6 +28,20 @@ const request = async (method, path, { token, body, admin } = {}) => {
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
   return { status: response.status, data };
+};
+
+const MP4_BYTES = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex');
+const uploadVideo = async (token, bytes, mime = 'video/mp4') => {
+  const response = await fetch(`${base}/api/media/videos`, {
+    method: 'POST',
+    headers: {
+      'content-type': mime,
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: bytes,
+  });
+  const text = await response.text();
+  return { status: response.status, data: text ? JSON.parse(text) : null };
 };
 
 let counter = 0;
@@ -666,6 +681,149 @@ describe('状态与消息', () => {
     assert.equal(quoted.data.message.replyTo.image, true);
     assert.equal(quoted.data.message.replyTo.thumb, thumb);
   });
+
+  it('视频以原始二进制上传为草稿，随消息发送后才对会话成员可见', async () => {
+    const owner = await register('owner');
+    const puppy = await register('puppy');
+    const outsider = await register('puppy');
+    await bind(owner, puppy);
+    const conversations = await request('GET', '/api/conversations', { token: owner.token });
+    const dm = conversations.data.views.find((row) => row.conversation.type === 'dm').conversation;
+
+    const uploaded = await uploadVideo(puppy.token, MP4_BYTES);
+    assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+    const video = uploaded.data.video;
+    assert.match(video.url, /^\/api\/media\/med_[^/]+\/original$/);
+    assert.equal(video.mime, 'video/mp4');
+    assert.equal(video.bytes, MP4_BYTES.length);
+
+    const noAuth = await fetch(`${base}${video.url}`);
+    assert.equal(noAuth.status, 401);
+    const otherBeforeSend = await fetch(`${base}${video.url}`, {
+      headers: { authorization: `Bearer ${owner.token}` },
+    });
+    assert.equal(otherBeforeSend.status, 403);
+    const ownDraft = await fetch(`${base}${video.url}`, {
+      headers: { authorization: `Bearer ${puppy.token}` },
+    });
+    assert.equal(ownDraft.status, 200);
+    assert.match(ownDraft.headers.get('content-type') ?? '', /video\/mp4/);
+    assert.deepEqual(Buffer.from(await ownDraft.arrayBuffer()), MP4_BYTES);
+
+    const stolen = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: owner.token,
+      body: { text: '拿别人的视频', images: [], videos: [video.url] },
+    });
+    assert.equal(stolen.status, 400);
+
+    const sent = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: puppy.token,
+      body: { text: '看这个视频', images: [], videos: [video.url] },
+    });
+    assert.equal(sent.status, 201, JSON.stringify(sent.data));
+    assert.deepEqual(sent.data.message.videos, [video.url]);
+    assert.equal(sent.data.message.text, '看这个视频');
+
+    const listed = await request('GET', `/api/conversations/${dm.id}/messages`, { token: owner.token });
+    assert.deepEqual(listed.data.messages[0].videos, [video.url]);
+
+    const ownerVideo = await fetch(`${base}${video.url}`, {
+      headers: { authorization: `Bearer ${owner.token}` },
+    });
+    assert.equal(ownerVideo.status, 200);
+    assert.equal(ownerVideo.headers.get('content-type'), 'video/mp4');
+    assert.deepEqual(Buffer.from(await ownerVideo.arrayBuffer()), MP4_BYTES);
+    const outsiderVideo = await fetch(`${base}${video.url}`, {
+      headers: { authorization: `Bearer ${outsider.token}` },
+    });
+    assert.equal(outsiderVideo.status, 403);
+
+    const quoted = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: owner.token,
+      body: { text: '收到了', images: [], replyToId: sent.data.message.id },
+    });
+    assert.equal(quoted.status, 201, JSON.stringify(quoted.data));
+    assert.equal(quoted.data.message.replyTo.video, true);
+    assert.equal(quoted.data.message.replyTo.image, false);
+
+    const reuse = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: puppy.token,
+      body: { text: '再发一遍', images: [], videos: [video.url] },
+    });
+    assert.equal(reuse.status, 400);
+    assert.equal(reuse.data.message, '视频已失效，请重新上传');
+  });
+
+  it('视频上传拒绝非 MP4/WebM、伪装文件、空文件和超量引用', async () => {
+    const owner = await register('owner');
+    const puppy = await register('puppy');
+    await bind(owner, puppy);
+    const conversations = await request('GET', '/api/conversations', { token: puppy.token });
+    const dm = conversations.data.views.find((row) => row.conversation.type === 'dm').conversation;
+
+    const anonymous = await uploadVideo(null, MP4_BYTES);
+    assert.equal(anonymous.status, 401);
+    const wrongType = await uploadVideo(puppy.token, MP4_BYTES, 'image/png');
+    assert.equal(wrongType.status, 400);
+    assert.equal(wrongType.data.message, '只支持 MP4 或 WebM 格式的视频');
+    const fake = await uploadVideo(puppy.token, Buffer.from('<html>not a video</html>'), 'video/mp4');
+    assert.equal(fake.status, 400);
+    assert.equal(fake.data.message, '视频文件格式不正确，请重新选择');
+    const empty = await uploadVideo(puppy.token, Buffer.alloc(0), 'video/mp4');
+    assert.equal(empty.status, 400);
+    assert.equal(empty.data.message, '视频文件是空的');
+    const tooLargeStatus = await new Promise((resolve, reject) => {
+      const req = httpRequest(
+        `${base}/api/media/videos`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'video/mp4',
+            authorization: `Bearer ${puppy.token}`,
+            'content-length': String(50 * 1024 * 1024 + 1),
+            connection: 'close',
+          },
+        },
+        (res) => {
+          res.resume();
+          res.on('end', () => resolve(res.statusCode));
+        },
+      );
+      req.on('error', reject);
+      req.flushHeaders();
+      req.end();
+    });
+    assert.equal(tooLargeStatus, 413);
+
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(28)]);
+    const accepted = await uploadVideo(puppy.token, webm, 'video/webm');
+    assert.equal(accepted.status, 201, JSON.stringify(accepted.data));
+    assert.equal(accepted.data.video.mime, 'video/webm');
+    assert.match(accepted.data.video.url, /^\/api\/media\/med_[^/]+\/original$/);
+
+    const tooMany = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: puppy.token,
+      body: { text: '', images: [], videos: [accepted.data.video.url, accepted.data.video.url] },
+    });
+    assert.equal(tooMany.status, 400);
+    assert.equal(tooMany.data.message, '一次最多发送 1 个视频');
+
+    const badRef = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: puppy.token,
+      body: { text: '', images: [], videos: ['https://example.com/a.mp4'] },
+    });
+    assert.equal(badRef.status, 400);
+    assert.equal(badRef.data.message, '视频格式不正确');
+
+    const sent = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: puppy.token,
+      body: { text: '', images: [], videos: [accepted.data.video.url] },
+    });
+    assert.equal(sent.status, 201, JSON.stringify(sent.data));
+    assert.equal(sent.data.message.text, '');
+    assert.deepEqual(sent.data.message.videos, [accepted.data.video.url]);
+    assert.deepEqual(sent.data.message.images, []);
+  });
 });
 
 describe('动态与评论', () => {
@@ -738,6 +896,42 @@ describe('备份', () => {
     const afterImport = await request('GET', '/api/backup', { admin });
     assert.equal(afterImport.data.data.posts.length, 0);
     assert.equal(afterImport.data.data.users.length, 2);
+  });
+
+  it('备份导入后较大的视频消息和视频文件仍然可用（JSON 超过 12MB）', async () => {
+    const owner = await register('owner');
+    const puppy = await register('puppy');
+    await bind(owner, puppy);
+    const conversations = await request('GET', '/api/conversations', { token: owner.token });
+    const dm = conversations.data.views.find((row) => row.conversation.type === 'dm').conversation;
+    const bigVideo = Buffer.concat([MP4_BYTES, Buffer.alloc(10 * 1024 * 1024 - MP4_BYTES.length)]);
+    const uploaded = await uploadVideo(puppy.token, bigVideo);
+    assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+    const videoUrl = uploaded.data.video.url;
+    const sent = await request('POST', `/api/conversations/${dm.id}/messages`, {
+      token: puppy.token,
+      body: { text: '备份里的视频', images: [], videos: [videoUrl] },
+    });
+    assert.equal(sent.status, 201, JSON.stringify(sent.data));
+
+    const admin = await adminLogin();
+    const backup = await request('GET', '/api/backup', { admin });
+    assert.equal(backup.status, 200);
+    const saved = backup.data.data.messages.find((row) => row.videos?.includes(videoUrl));
+    assert.ok(saved);
+    const savedMedia = backup.data.media.find((row) => row.mime === 'video/mp4');
+    assert.ok(savedMedia?.data);
+    assert.ok(savedMedia.data.length > 12 * 1024 * 1024);
+
+    const imported = await request('POST', '/api/backup/import', { admin, body: backup.data });
+    assert.equal(imported.status, 200, JSON.stringify(imported.data));
+    const listed = await request('GET', `/api/conversations/${dm.id}/messages`, { token: owner.token });
+    assert.deepEqual(listed.data.messages[0].videos, [videoUrl]);
+    const fetched = await fetch(`${base}${videoUrl}`, {
+      headers: { authorization: `Bearer ${owner.token}` },
+    });
+    assert.equal(fetched.status, 200);
+    assert.deepEqual(Buffer.from(await fetched.arrayBuffer()), bigVideo);
   });
 
   it('格式不对的备份被拒绝', async () => {
