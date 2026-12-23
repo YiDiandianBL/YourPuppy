@@ -1,10 +1,8 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { PawPrint, Search } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import AnnouncementBar from '@/components/common/AnnouncementBar';
 import OfflineBanner from '@/components/common/OfflineBanner';
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
-import type { Role } from '@/lib/nav';
+import { homePathFor, type Role } from '@/lib/nav';
 
 interface AppHeaderProps {
   role: Role;
@@ -12,69 +10,56 @@ interface AppHeaderProps {
   avatar?: string;
 }
 
+/**
+ * Material 3 Expressive top app bar.
+ * The paw mark is a filled tonal shape instead of the former liquid-glass bubble.
+ */
 export default function AppHeader({ role, nickname, avatar }: AppHeaderProps) {
-  const location = useLocation();
-
   return (
-    <header
-      data-glass-host=""
-      className="safe-top glass-bar sticky top-0 z-30 border-b border-white/50"
-    >
-      <GlassLayer
-        material="clear"
-        tint={0.5}
-        blur={10}
-        pull={false}
-        swell={false}
-        pulse={location.pathname}
-        optics={{
-          tintColor: 'hsl(34 100% 98%)',
-          borderColor: 'hsl(30 60% 82%)',
-          borderAlpha: 0.3,
-          borderWidth: 1,
-          outlineColor: '#ffffff',
-          outlineAlpha: 0.5,
-          outlineWidth: 1,
-          saturation: 1.15,
-          light: 0.62,
-          reflection: 0.12,
-          fresnel: 0.35,
-          inner: 0.25,
-          caustic: 0.08,
-          rim: 0.6,
-          shadow: 0.35,
-          mirror: 0,
-        }}
-      />
+    <header className="safe-top sticky top-0 z-30 border-b border-outline-variant/35 bg-surface/85 backdrop-blur-xl">
       <OfflineBanner />
       <AnnouncementBar />
-      <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4">
-        <div className="flex items-center gap-2.5">
-          <span className="glass-sheen flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[hsl(28_95%_62%)] to-[hsl(20_85%_50%)] text-white shadow-[0_8px_18px_-8px_hsl(22_80%_45%/0.9)]">
-            <PawPrint className="h-4.5 w-4.5" strokeWidth={2.2} aria-hidden="true" />
+      <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between px-4">
+        <Link
+          to={homePathFor(role)}
+          aria-label="Puppy 首页"
+          className="tap -m-1 flex items-center gap-2.5 rounded-2xl p-1"
+        >
+          <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-[16px] bg-primary text-on-primary shadow-[0_3px_0_rgba(62,31,14,0.16)]">
+            <span className="m3-sunburst absolute inset-0 text-primary-container" aria-hidden="true" />
+            <PawPrint className="relative h-[22px] w-[22px]" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <span className="text-[17px] font-semibold tracking-tight text-foreground">Puppy</span>
-        </div>
-        <div className="flex items-center gap-2">
+          <span className="flex flex-col leading-none">
+            <span className="text-[22px] font-extrabold tracking-[-0.05em] text-on-surface">Puppy</span>
+            <span className="mt-1 text-[10px] font-bold tracking-[0.08em] text-on-surface-variant/85">
+              {role === 'owner' ? '主人模式' : '小狗模式'}
+            </span>
+          </span>
+        </Link>
+
+        <div className="flex items-center gap-1.5">
           <Link
             to="/search"
             aria-label="搜索"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground/65 transition-colors hover:bg-white/50 hover:text-foreground"
+            className="tap flex h-11 w-11 items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
           >
-            <Search className="h-4 w-4" aria-hidden="true" />
+            <Search className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
           </Link>
-          <Badge
-            variant={role === 'owner' ? 'default' : 'secondary'}
-            className="rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-none"
+          <span
+            className={`inline-flex h-7 items-center rounded-full px-3 text-[11px] font-extrabold tracking-[0.02em] ${
+              role === 'owner'
+                ? 'bg-brand-orange text-on-brand-orange'
+                : 'bg-secondary text-secondary-foreground'
+            }`}
           >
             {role === 'owner' ? '主人' : '小狗'}
-          </Badge>
+          </span>
           {nickname ? (
-            <span className="glass flex max-w-32 items-center gap-1.5 truncate rounded-full py-0.5 pl-0.5 pr-2.5 text-xs text-foreground/70">
+            <span className="flex max-w-36 items-center gap-1.5 rounded-full bg-surface-container-high py-1 pl-1 pr-2.5 text-xs font-bold text-on-surface">
               {avatar ? (
-                <img src={avatar} alt="" className="h-6 w-6 rounded-full object-cover" />
+                <img src={avatar} alt="" className="h-7 w-7 rounded-full object-cover" />
               ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-[10px] font-medium text-primary">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-[11px] font-extrabold text-secondary-foreground">
                   {nickname.slice(0, 1)}
                 </span>
               )}

@@ -8,13 +8,13 @@ export default function PuppyProfilePage() {
   const { user } = useAuth();
 
   return (
-    <div>
+    <div className="space-y-5">
       <PageHeader title="我的" description="账户资料与绑定关系" />
       {user ? (
-        <div className="mt-4 space-y-4">
+        <>
           <PuppyBindingSection user={user} />
           <AccountInfo user={user} />
-        </div>
+        </>
       ) : (
         <LoadingScreen />
       )}

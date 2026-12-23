@@ -130,21 +130,21 @@ export function RedemptionTicket({ redemption, role, busy = false, onUse, onCanc
         <div className="ticket-card__actions">
           <Button
             size="sm"
-            className="h-9 flex-1 rounded-xl"
+            className="h-11 flex-1 rounded-full text-[13px] font-extrabold shadow-[0_3px_0_rgba(62,31,14,0.14)]"
             disabled={busy}
             onClick={() => onUse?.(redemption)}
           >
-            <Ticket className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <Ticket className="mr-0.5 h-3.5 w-3.5" aria-hidden="true" />
             {busy ? '处理中…' : '确认使用'}
           </Button>
           <Button
             size="sm"
             variant="outline"
-            className="h-9 flex-1 rounded-xl border-[hsl(24_45%_80%)] text-[hsl(24_45%_36%)]"
+            className="h-11 flex-1 rounded-full border-outline-variant bg-surface-container-lowest text-[13px] font-extrabold text-on-surface-variant hover:bg-surface-container-high"
             disabled={busy}
             onClick={() => onCancel?.(redemption)}
           >
-            <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="mr-0.5 h-3.5 w-3.5" aria-hidden="true" />
             取消并退币
           </Button>
         </div>
@@ -167,7 +167,7 @@ export function TicketTearOverlay({ redemption, onDone }: TicketTearOverlayProps
 
   return createPortal(
     <div
-      className={`ticket-tear fixed inset-0 z-[80] grid place-items-center bg-[hsl(24_38%_14%_/_0.62)] px-5 backdrop-blur-[6px] ${
+      className={`ticket-tear fixed inset-0 z-[80] grid place-items-center bg-inverse-surface/75 px-5 ${
         reduced ? 'ticket-tear--reduced' : ''
       }`}
       role="status"

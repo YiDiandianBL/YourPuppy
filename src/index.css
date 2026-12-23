@@ -1312,3 +1312,343 @@ button,
     animation: none;
   }
 }
+
+/* ===== M3 Expressive store/coins overrides =====
+ * Only the legacy ticket + coin-dialog classes need CSS: everything else in the
+ * store/coins surfaces is styled with Tailwind tokens directly in the components.
+ * m3-expressive.css is imported after this file, so ticket surface rules below use
+ * a higher specificity (and !important where they must beat its !important fallbacks).
+ */
+
+/* Coin adjust dialog: flat, tonal M3 surface. Replaces the old blurred glass panel. */
+[data-slot='dialog-content'].coin-dialog {
+  padding: 1.5rem 1.35rem 1.4rem !important;
+  gap: 1rem !important;
+  border-radius: 2rem !important;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 62%, transparent) !important;
+  background: var(--surface-container-lowest) !important;
+  color: var(--on-surface);
+  box-shadow: var(--shadow-2xl) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ---------- Redemption ticket: rounded tonal M3 ticket ---------- */
+
+/* Regular ticket in the wallet list. */
+.ticket-shell .ticket-card {
+  grid-template-columns: minmax(0, 1fr) 88px;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent) !important;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--lemon-container) 62%, transparent) 0%, transparent 46%),
+    var(--surface-container-lowest) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+.ticket-shell .ticket-card--muted {
+  background: var(--surface-container-low) !important;
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+}
+
+/* Shared ticket typography (regular + tear overlay). */
+.ticket-card__main {
+  padding: 14px 12px 13px 16px;
+}
+
+.ticket-card__eyebrow {
+  gap: 5px;
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.ticket-card__title {
+  margin-top: 5px;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+}
+
+.ticket-card__status {
+  gap: 4px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  transform: none;
+}
+
+.ticket-card__status--pending {
+  border-color: transparent;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.ticket-card__status--used {
+  border-color: transparent;
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+
+.ticket-card__status--cancelled {
+  border-color: transparent;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  transform: none;
+}
+
+.ticket-card__meta {
+  gap: 7px 12px;
+  margin-top: 8px;
+}
+
+.ticket-card__meta dt {
+  color: var(--on-surface-variant);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ticket-card__meta dd {
+  color: var(--on-surface);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ticket-card__hint {
+  margin-top: 7px;
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ticket-card__watermark {
+  right: 8px;
+  bottom: 4px;
+  width: 46px;
+  height: 46px;
+  color: var(--primary);
+  opacity: 0.07;
+}
+
+.ticket-card__stamp {
+  right: 10px;
+  bottom: 8px;
+  width: 44px;
+  height: 44px;
+  color: color-mix(in srgb, var(--primary) 56%, transparent);
+  mix-blend-mode: multiply;
+}
+
+/* Tonal stub: warm peach → lemon, dark numerals, dashed perforation. */
+.ticket-shell .ticket-card__stub {
+  gap: 4px;
+  padding: 12px 6px 10px;
+  border-left: 1.5px dashed color-mix(in srgb, var(--primary) 34%, transparent);
+  border-radius: 0 27px 27px 0;
+  background: linear-gradient(165deg, var(--primary-container) 0%, var(--lemon-container) 118%);
+  background-size: auto;
+}
+
+.ticket-shell .ticket-card__stub::before,
+.ticket-shell .ticket-card__stub::after {
+  left: -7px;
+  width: 13px;
+  height: 13px;
+  background: var(--surface);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.ticket-shell .ticket-card__stub::before {
+  top: -7px;
+}
+
+.ticket-shell .ticket-card__stub::after {
+  bottom: -7px;
+}
+
+.ticket-card__stub-label {
+  color: var(--on-primary-container);
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.82;
+}
+
+.ticket-card__stub-no {
+  color: color-mix(in srgb, var(--on-primary-container) 68%, transparent);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ticket-card__price {
+  color: var(--on-primary-container);
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.ticket-card__price small {
+  margin-left: 1px;
+  color: color-mix(in srgb, var(--on-primary-container) 72%, transparent);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.ticket-card__barcode {
+  width: 38px;
+  height: 16px;
+  opacity: 0.42;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--on-primary-container) 0 1.5px,
+    transparent 1.5px 3.5px,
+    var(--on-primary-container) 3.5px 4.5px,
+    transparent 4.5px 7px,
+    var(--on-primary-container) 7px 9px,
+    transparent 9px 11px
+  );
+}
+
+/* Redeemed / cancelled tickets: quiet tonal paper, no saturation trick. */
+.ticket-shell .ticket-card--muted .ticket-card__stub {
+  border-left-color: color-mix(in srgb, var(--outline) 45%, transparent);
+  background: var(--surface-container-high);
+}
+
+.ticket-card--muted .ticket-card__stub-label {
+  color: var(--on-surface-variant);
+}
+
+.ticket-card--muted .ticket-card__stub-no {
+  color: var(--on-surface-variant);
+  opacity: 0.72;
+}
+
+.ticket-card--muted .ticket-card__price,
+.ticket-card--muted .ticket-card__price small {
+  color: var(--on-surface-variant);
+}
+
+.ticket-card--muted .ticket-card__barcode {
+  opacity: 0.32;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--on-surface-variant) 0 1.5px,
+    transparent 1.5px 3.5px,
+    var(--on-surface-variant) 3.5px 4.5px,
+    transparent 4.5px 7px,
+    var(--on-surface-variant) 7px 9px,
+    transparent 9px 11px
+  );
+}
+
+.ticket-card__actions {
+  gap: 8px;
+  margin-top: 10px;
+  padding: 0 1px;
+}
+
+/* ---------- Tear overlay: same ticket, tuned geometry for the 88px stub ---------- */
+
+.ticket-tear .ticket-tear__ticket {
+  min-height: 156px;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent) !important;
+  border-radius: 30px;
+  background:
+    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--lemon-container) 62%, transparent) 0%, transparent 46%),
+    var(--surface-container-lowest) !important;
+  box-shadow:
+    0 24px 48px -26px rgba(20, 10, 4, 0.62),
+    var(--shadow-sm);
+}
+
+.ticket-tear .ticket-tear__ticket .ticket-card__main {
+  min-height: 156px;
+  padding: 14px 100px 14px 18px;
+  border-radius: 30px;
+}
+
+.ticket-tear .ticket-tear__title {
+  font-size: 21px;
+}
+
+.ticket-tear .ticket-tear__title::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand-orange) 42%, transparent), transparent 72%);
+}
+
+.ticket-tear .ticket-tear__title::after {
+  background: linear-gradient(90deg, var(--brand-orange), var(--sun) 70%, transparent);
+}
+
+.ticket-tear .ticket-tear__stub {
+  width: 88px;
+  border-color: color-mix(in srgb, var(--outline-variant) 55%, transparent);
+  border-left: 1.5px dashed color-mix(in srgb, var(--primary) 34%, transparent);
+  border-radius: 0 30px 30px 0;
+  background: linear-gradient(165deg, var(--primary-container) 0%, var(--lemon-container) 118%);
+  background-size: auto;
+  box-shadow: inset 8px 0 12px -12px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.ticket-tear .ticket-tear__stub .ticket-card__stub {
+  background: transparent;
+}
+
+.ticket-tear .ticket-tear__stub::after {
+  border-radius: 30px 0 0 30px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--on-primary-container) 18%, transparent), transparent);
+}
+
+.ticket-tear .ticket-tear__ticket::after {
+  top: 14px;
+  right: 86px;
+  bottom: 14px;
+  width: 6px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 16%, transparent), transparent);
+}
+
+.ticket-tear .ticket-tear__stamp {
+  right: 99px;
+  bottom: 15px;
+  width: 48px;
+  height: 48px;
+  color: var(--primary);
+}
+
+.ticket-tear .ticket-tear__paw {
+  width: 48px;
+  height: 48px;
+}
+
+.ticket-tear .ticket-tear__hint {
+  color: color-mix(in srgb, var(--surface) 94%, transparent);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 6px rgba(30, 14, 6, 0.5);
+}
+
+.ticket-tear .ticket-tear__skip {
+  color: color-mix(in srgb, var(--surface) 66%, transparent);
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgba(30, 14, 6, 0.45);
+}

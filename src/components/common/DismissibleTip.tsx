@@ -22,7 +22,7 @@ export default function DismissibleTip({ id, icon, children, className }: Dismis
   return (
     <div
       className={cn(
-        'glass flex items-start gap-2 rounded-2xl px-3.5 py-3 text-muted-foreground',
+        'flex items-start gap-2 rounded-[24px] bg-surface-container-high px-3.5 py-3 text-on-surface-variant',
         className,
       )}
     >
@@ -31,7 +31,7 @@ export default function DismissibleTip({ id, icon, children, className }: Dismis
       <button
         type="button"
         aria-label="不再显示这条提示"
-        className="tap -mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 hover:bg-black/5 hover:text-foreground"
+        className="tap -mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface"
         onClick={() => {
           hideTip(id, scope);
           setHidden(true);

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Coins } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -105,14 +106,20 @@ export default function CoinAdjustDialog({
     >
       <DialogContent
         data-testid="coin-adjust-dialog"
-        overlayClassName="bg-[hsl(22_45%_14%/0.58)] backdrop-blur-[3px]"
-        className="coin-dialog max-h-[92dvh] max-w-sm overflow-y-auto rounded-[28px] border-[hsl(28_45%_86%)] p-5 text-[hsl(24_45%_20%)]"
+        className="coin-dialog max-h-[92dvh] max-w-sm overflow-y-auto"
       >
-        <DialogHeader>
-          <DialogTitle className="cute-font text-[22px] text-[hsl(24_55%_22%)]">
-            Good Boy or Bad Boy?
-          </DialogTitle>
-          <DialogDescription className="text-[13px] leading-5 text-[hsl(26_30%_36%)]">
+        <DialogHeader className="gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 -rotate-3 items-center justify-center rounded-[16px] bg-sun text-on-sun shadow-[0_3px_0_rgba(62,31,14,0.14)]"
+            >
+              <Coins className="h-5 w-5" strokeWidth={2.4} />
+            </span>
+            <span className="m3-eyebrow text-primary">Puppy coin</span>
+          </div>
+          <DialogTitle>Good Boy or Bad Boy?</DialogTitle>
+          <DialogDescription>
             给 {puppy.nickname} 记一笔，当前余额 {balance} 币；小狗那边会看到全屏动画。
           </DialogDescription>
         </DialogHeader>
@@ -135,10 +142,13 @@ export default function CoinAdjustDialog({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="coin-amount" className="text-[13px] font-semibold text-[hsl(24_40%_28%)]">
-              数量
-            </Label>
+          <div className="space-y-2.5 rounded-[24px] bg-surface-container-low p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="coin-amount" className="text-[13px] font-extrabold text-on-surface">
+                数量
+              </Label>
+              <span className="text-[11px] font-bold text-on-surface-variant">整数 · 至少 1 币</span>
+            </div>
             <Input
               id="coin-amount"
               type="number"
@@ -148,19 +158,27 @@ export default function CoinAdjustDialog({
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
               placeholder="请输入正整数"
-              className="h-11 rounded-xl border-[hsl(28_40%_80%)] bg-white/95 text-[15px] text-[hsl(24_45%_20%)] placeholder:text-[hsl(26_20%_55%)]"
             />
             {preview !== null ? (
-              <p className="text-xs text-[hsl(26_28%_40%)]">
-                调整后余额：<span className="font-semibold text-[hsl(24_55%_24%)]">{preview}</span> 币
-                {preview < 0 ? <span className="ml-1 text-destructive">（余额不够）</span> : null}
+              <p className="flex flex-wrap items-baseline gap-1 text-xs font-medium text-on-surface-variant">
+                调整后余额：
+                <span
+                  className={cn(
+                    'text-[16px] font-extrabold tabular-nums',
+                    preview < 0 ? 'text-error' : 'text-on-surface',
+                  )}
+                >
+                  {preview}
+                </span>
+                <span>币</span>
+                {preview < 0 ? <span className="ml-1 font-bold text-error">（余额不够）</span> : null}
               </p>
             ) : null}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="coin-note" className="text-[13px] font-semibold text-[hsl(24_40%_28%)]">
-              为什么{type === 'add' ? '加币' : '扣币'}？<span className="text-destructive"> *</span>
+            <Label htmlFor="coin-note" className="text-[13px] font-extrabold text-on-surface">
+              为什么{type === 'add' ? '加币' : '扣币'}？<span className="text-error"> *</span>
             </Label>
             <Input
               id="coin-note"
@@ -168,23 +186,32 @@ export default function CoinAdjustDialog({
               onChange={(event) => setNote(event.target.value)}
               maxLength={40}
               placeholder={type === 'add' ? '例如：今天乖乖吃饭' : '例如：把拖鞋咬坏了'}
-              className="h-11 rounded-xl border-[hsl(28_40%_80%)] bg-white/95 text-[15px] text-[hsl(24_45%_20%)] placeholder:text-[hsl(26_20%_55%)]"
             />
-            <p className="text-right text-[11px] text-[hsl(26_22%_48%)]">{note.trim().length}/40</p>
+            <p className="text-right text-[11px] font-medium tabular-nums text-on-surface-variant">
+              {note.trim().length}/40
+            </p>
           </div>
 
-          {error ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
-          {offline ? <p className="text-sm font-medium text-[hsl(26_28%_40%)]">离线时只能查看，联网后才能调整金币。</p> : null}
+          {error ? (
+            <p className="rounded-[18px] bg-error-container px-3.5 py-2.5 text-sm font-bold leading-snug text-on-error-container">
+              {error}
+            </p>
+          ) : null}
+          {offline ? (
+            <p className="rounded-[18px] bg-surface-container-low px-3.5 py-2.5 text-sm font-medium leading-snug text-on-surface-variant">
+              离线时只能查看，联网后才能调整金币。
+            </p>
+          ) : null}
 
           <DialogFooter>
             <Button
               type="submit"
               className={cn(
-                'cute-font h-12 w-full rounded-2xl text-base font-bold text-white shadow-none transition',
+                'h-12 w-full rounded-full text-[15px] font-extrabold tracking-[-0.01em] shadow-[0_4px_0_rgba(62,31,14,0.16)] disabled:shadow-none',
                 type === 'add'
-                  ? 'bg-[linear-gradient(150deg,hsl(32_100%_62%),hsl(22_92%_52%))] enabled:hover:brightness-[1.03] enabled:active:scale-[0.985]'
-                  : 'bg-[linear-gradient(150deg,hsl(212_42%_58%),hsl(216_42%_44%))] enabled:hover:brightness-[1.03] enabled:active:scale-[0.985]',
-                'disabled:bg-none disabled:bg-[hsl(28_28%_87%)] disabled:text-[hsl(26_18%_48%)] disabled:opacity-100',
+                  ? 'bg-primary text-on-primary hover:bg-primary/90'
+                  : 'bg-info text-info-foreground hover:bg-info/90',
+                'disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:opacity-100',
               )}
               disabled={offline || submitting || !canSubmit}
             >

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ServerCog } from 'lucide-react';
+import { ArrowRight, CircleAlert, LockKeyhole, Server, ServerCog, UserRound } from 'lucide-react';
 import AuthShell from '@/components/common/AuthShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,27 +71,49 @@ export default function LoginPage() {
       title="登录"
       description="回到你和你的小狗的小世界"
       footer={
-        <span>
+        <span className="inline-flex flex-wrap items-center justify-center gap-2">
           还没有账户？
-          <Link to="/register" className="ml-1 font-medium text-primary hover:underline">
+          <Link
+            to="/register"
+            className="tap inline-flex min-h-11 items-center gap-1 rounded-full bg-primary-container px-4 py-2 text-[13px] font-extrabold text-on-primary-container transition-colors hover:bg-primary-container/80"
+          >
             去注册
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </span>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <div className="space-y-2">
-          <Label htmlFor="username">账户名</Label>
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-on-primary-container"
+            >
+              <UserRound className="h-3.5 w-3.5" strokeWidth={2.6} />
+            </span>
+            <Label htmlFor="username">账户名</Label>
+          </div>
           <Input
             id="username"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             autoComplete="username"
             placeholder="请输入账户名"
+            className="font-semibold"
           />
         </div>
+
         <div className="space-y-2">
-          <Label htmlFor="password">密码</Label>
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container"
+            >
+              <LockKeyhole className="h-3.5 w-3.5" strokeWidth={2.6} />
+            </span>
+            <Label htmlFor="password">密码</Label>
+          </div>
           <Input
             id="password"
             type="password"
@@ -99,26 +121,52 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
             placeholder="请输入密码"
+            className="font-semibold"
           />
         </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={submitting}>
+
+        {error ? (
+          <div className="flex items-start gap-2.5 rounded-[22px] bg-error-container px-4 py-3 text-on-error-container">
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="text-[13px] font-bold leading-relaxed">{error}</p>
+          </div>
+        ) : null}
+
+        <Button type="submit" size="lg" className="w-full font-extrabold" disabled={submitting}>
           {submitting ? '登录中…' : '登录'}
+          <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
         </Button>
 
         {canChangeServer() ? (
-          <div className="space-y-1.5 pt-2 text-center">
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="tap inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
-            >
-              <ServerCog className="h-3.5 w-3.5" aria-hidden="true" />
-              重新配置服务器
-            </button>
-            <p className="break-all text-[11px] text-muted-foreground/80">
-              当前：{getApiBase() || '尚未设置'}
-            </p>
+          <div className="relative overflow-hidden rounded-[26px] border border-outline-variant/50 bg-surface-container-low p-4">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-secondary-container/80"
+            />
+            <div className="relative flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-secondary text-secondary-foreground"
+              >
+                <Server className="h-5 w-5" strokeWidth={2.3} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-on-surface-variant">
+                  当前服务器
+                </p>
+                <p className="mt-0.5 break-all text-[13px] font-bold leading-snug text-on-surface">
+                  当前：{getApiBase() || '尚未设置'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="tap mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface-container-lowest px-3.5 py-1.5 text-[13px] font-extrabold text-primary shadow-sm transition-colors hover:bg-primary-container"
+                >
+                  <ServerCog className="h-4 w-4" aria-hidden="true" />
+                  重新配置服务器
+                </button>
+              </div>
+            </div>
           </div>
         ) : null}
       </form>
@@ -126,6 +174,12 @@ export default function LoginPage() {
       <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <span
+              aria-hidden="true"
+              className="mb-1 flex h-12 w-12 items-center justify-center self-center rounded-[18px] bg-primary-container text-on-primary-container sm:self-start"
+            >
+              <ServerCog className="h-5 w-5" strokeWidth={2.4} />
+            </span>
             <AlertDialogTitle>重新配置服务器？</AlertDialogTitle>
             <AlertDialogDescription>
               会退出当前登录，并清空这台手机上缓存的聊天和图片，然后回到填写服务器地址的页面。旧服务器上的数据不会被删除。
@@ -134,6 +188,7 @@ export default function LoginPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>先不改</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-error text-on-error hover:bg-error/90"
               onClick={(event) => {
                 event.preventDefault();
                 void reconfigureServer();

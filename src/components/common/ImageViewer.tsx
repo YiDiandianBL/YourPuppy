@@ -189,7 +189,7 @@ export default function ImageViewer({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white"
+      className="fixed inset-0 z-[100] flex flex-col bg-inverse-surface/95 text-inverse-on-surface"
       role="dialog"
       aria-modal="true"
       aria-label="查看图片"
@@ -198,14 +198,14 @@ export default function ImageViewer({
       onTouchEnd={onTouchEnd}
       style={{ touchAction: 'none' }}
     >
-      <div className="safe-top flex items-center justify-between px-3 py-2">
-        <span className="rounded-full bg-white/15 px-3 py-1 text-xs tabular-nums">
+      <div className="safe-top flex items-center justify-between px-4 py-3">
+        <span className="rounded-full bg-inverse-on-surface/15 px-3.5 py-1.5 text-xs font-extrabold tabular-nums text-inverse-on-surface">
           {current + 1} / {images.length}
         </span>
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 active:bg-white/20"
+          className="tap flex h-11 w-11 items-center justify-center rounded-full bg-inverse-on-surface/15 text-inverse-on-surface active:bg-inverse-on-surface/25"
           aria-label="关闭图片"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -237,7 +237,7 @@ export default function ImageViewer({
               type="button"
               onClick={() => goTo(current - 1)}
               disabled={current === 0}
-              className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white disabled:opacity-20"
+              className="tap absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-inverse-on-surface/15 text-inverse-on-surface active:bg-inverse-on-surface/25 disabled:opacity-25"
               aria-label="上一张"
             >
               <ChevronLeft className="h-6 w-6" aria-hidden="true" />
@@ -246,7 +246,7 @@ export default function ImageViewer({
               type="button"
               onClick={() => goTo(current + 1)}
               disabled={current === images.length - 1}
-              className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white disabled:opacity-20"
+              className="tap absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-inverse-on-surface/15 text-inverse-on-surface active:bg-inverse-on-surface/25 disabled:opacity-25"
               aria-label="下一张"
             >
               <ChevronRight className="h-6 w-6" aria-hidden="true" />
@@ -255,12 +255,12 @@ export default function ImageViewer({
         ) : null}
       </div>
 
-      <div className="safe-bottom flex items-center justify-center px-4 pb-4 pt-2">
+      <div className="safe-bottom flex items-center justify-center px-4 pb-5 pt-2">
         <button
           type="button"
           onClick={() => void saveCurrent()}
           disabled={saving}
-          className="flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black active:bg-white/80 disabled:opacity-60"
+          className="tap inline-flex min-h-12 items-center gap-2 rounded-full bg-sun px-6 py-3 text-sm font-extrabold text-on-sun shadow-[0_4px_0_rgba(0,0,0,0.25)] active:shadow-none disabled:opacity-60"
         >
           <Download className="h-4 w-4" aria-hidden="true" />
           {saving ? '保存中…' : '保存到相册'}

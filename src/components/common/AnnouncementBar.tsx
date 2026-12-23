@@ -42,11 +42,11 @@ export default function AnnouncementBar() {
   return (
     <div
       data-testid="announcement-bar"
-      className="relative flex items-center gap-2 overflow-hidden bg-gradient-to-r from-[hsl(24_92%_56%)] to-[hsl(32_96%_63%)] px-3 py-1.5 text-white"
+      className="relative mx-3 mb-1 mt-2 flex items-center gap-2 overflow-hidden rounded-full bg-sun px-2 py-1.5 text-on-sun shadow-[0_1px_0_rgba(62,31,14,0.1)]"
       role="status"
       aria-live="polite"
     >
-      <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium backdrop-blur-sm">
+      <span className="flex shrink-0 items-center gap-1 rounded-full bg-on-sun/10 px-2 py-0.5 text-[10px] font-extrabold">
         <Megaphone className="h-3 w-3" aria-hidden="true" />
         公告
       </span>

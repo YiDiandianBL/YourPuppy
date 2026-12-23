@@ -13,13 +13,14 @@ import AuthProvider from '@/contexts/AuthProvider';
 import NotificationGate from '@/contexts/NotificationGate';
 import App from './app';
 import './index.css';
+import './m3-expressive.css';
 
 if (IS_SELF_HOSTED_BUILD) document.title = 'YourPuppy';
 
-// 手机上把状态栏调成和页面一样的暖色、深色图标，避免顶部出现一条灰带
+// 状态栏和 M3 Expressive 的 surface 保持同色，避免顶部出现一条灰带
 if (Capacitor.isNativePlatform()) {
   void StatusBar.setOverlaysWebView({ overlay: false });
-  void StatusBar.setBackgroundColor({ color: '#FDF3E7' });
+  void StatusBar.setBackgroundColor({ color: '#FFF8F4' });
   void StatusBar.setStyle({ style: Style.Dark });
 }
 
@@ -40,4 +41,3 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 );
-

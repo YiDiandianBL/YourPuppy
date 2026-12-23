@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CalendarDays, ChevronDown } from 'lucide-react';
 
 // EXPORTS: BirthDatePicker
 
@@ -53,70 +54,89 @@ export default function BirthDatePicker({ value, onChange }: BirthDatePickerProp
   }, [now, value]);
 
   const selectClass =
-    'h-11 w-full rounded-xl border border-white/70 bg-white/70 px-2 text-center text-sm font-medium text-foreground shadow-[inset_0_1px_0_white] outline-none backdrop-blur-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30';
+    'h-[52px] w-full appearance-none rounded-[20px] border-[1.5px] border-outline-variant bg-surface-container-lowest px-1.5 pr-7 text-center text-[15px] font-bold text-on-surface outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20';
+
+  const chevron = (
+    <ChevronDown
+      className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
+      aria-hidden="true"
+    />
+  );
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="grid grid-cols-3 gap-2">
-        <select
-          aria-label="出生年份"
-          className={selectClass}
-          value={year}
-          onChange={(event) => {
-            setYear(event.target.value);
-            commit(event.target.value, month, day);
-          }}
-        >
-          <option value="">年</option>
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y} 年
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="出生月份"
-          className={selectClass}
-          value={month}
-          onChange={(event) => {
-            setMonth(event.target.value);
-            commit(year, event.target.value, day);
-          }}
-        >
-          <option value="">月</option>
-          {Array.from({ length: 12 }, (_, i) => pad(i + 1)).map((m) => (
-            <option key={m} value={m}>
-              {Number(m)} 月
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="出生日期"
-          className={selectClass}
-          value={day}
-          onChange={(event) => {
-            setDay(event.target.value);
-            commit(year, month, event.target.value);
-          }}
-        >
-          <option value="">日</option>
-          {days.map((d) => (
-            <option key={d} value={pad(d)}>
-              {d} 日
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select
+            aria-label="出生年份"
+            className={selectClass}
+            value={year}
+            onChange={(event) => {
+              setYear(event.target.value);
+              commit(event.target.value, month, day);
+            }}
+          >
+            <option value="">年</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y} 年
+              </option>
+            ))}
+          </select>
+          {chevron}
+        </div>
+        <div className="relative">
+          <select
+            aria-label="出生月份"
+            className={selectClass}
+            value={month}
+            onChange={(event) => {
+              setMonth(event.target.value);
+              commit(year, event.target.value, day);
+            }}
+          >
+            <option value="">月</option>
+            {Array.from({ length: 12 }, (_, i) => pad(i + 1)).map((m) => (
+              <option key={m} value={m}>
+                {Number(m)} 月
+              </option>
+            ))}
+          </select>
+          {chevron}
+        </div>
+        <div className="relative">
+          <select
+            aria-label="出生日期"
+            className={selectClass}
+            value={day}
+            onChange={(event) => {
+              setDay(event.target.value);
+              commit(year, month, event.target.value);
+            }}
+          >
+            <option value="">日</option>
+            {days.map((d) => (
+              <option key={d} value={pad(d)}>
+                {d} 日
+              </option>
+            ))}
+          </select>
+          {chevron}
+        </div>
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        {value ? (
-          <>
-            已选 {value}
-            {age !== null ? ` · ${age} 岁` : ''}
-            {age !== null && age < 18 ? '（需满 18 岁）' : ''}
-          </>
-        ) : (
-          '依次选择年、月、日，需年满 18 岁'
-        )}
+      <p className="flex items-start gap-1.5 rounded-[16px] bg-surface-container-low px-3 py-2 text-[11px] font-semibold leading-snug text-on-surface-variant">
+        <CalendarDays className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+        <span>
+          {value ? (
+            <>
+              已选 {value}
+              {age !== null ? ` · ${age} 岁` : ''}
+              {age !== null && age < 18 ? '（需满 18 岁）' : ''}
+            </>
+          ) : (
+            '依次选择年、月、日，需年满 18 岁'
+          )}
+        </span>
       </p>
     </div>
   );

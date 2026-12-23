@@ -10,7 +10,7 @@
 
 ## 界面
 
-截图来自本地演示数据库和合成测试账号，不是真实用户。
+界面采用 Material 3 Expressive 的 **Puppy Pop** 设计（配色、组件与动效说明见 [docs/M3-EXPRESSIVE.md](docs/M3-EXPRESSIVE.md)）。截图来自本地演示数据库、合成测试账号和本地生成的插画，不是真实用户。
 
 | 主人端 | 小狗端 |
 | --- | --- |

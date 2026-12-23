@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, PawPrint, Sparkles } from 'lucide-react';
+import { CircleAlert, Download, Info, Loader2, PawPrint, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -78,14 +78,18 @@ export default function UpdateDialog({ info, open, onClose, required = false }: 
         }
       }}
     >
-      <DialogContent className="glass max-w-sm rounded-3xl border-white/70">
-        <DialogHeader>
-          <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[hsl(28_95%_62%)] to-[hsl(20_85%_50%)] text-white shadow-lg">
-            <PawPrint className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <DialogTitle className="flex items-center gap-2 text-lg">
+      <DialogContent className="max-w-sm">
+        <DialogHeader className="gap-3">
+          <span
+            aria-hidden="true"
+            className="relative flex h-14 w-14 rotate-[-4deg] items-center justify-center overflow-hidden rounded-[20px] bg-primary text-on-primary shadow-[0_4px_0_rgba(62,31,14,0.16)]"
+          >
+            <span className="m3-sunburst absolute inset-0 text-primary-container" />
+            <PawPrint className="relative h-7 w-7" strokeWidth={2.4} />
+          </span>
+          <DialogTitle className="flex flex-wrap items-center gap-x-2 gap-y-1">
             发现新版本 v{info.versionName}
-            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+            <Sparkles className="h-[18px] w-[18px] shrink-0 text-brand-orange" aria-hidden="true" />
           </DialogTitle>
           <DialogDescription>
             {size ? `安装包 ${size}，` : ''}下载完成后会直接打开安装界面。
@@ -94,32 +98,53 @@ export default function UpdateDialog({ info, open, onClose, required = false }: 
         </DialogHeader>
 
         {info.notes ? (
-          <div className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm leading-relaxed text-foreground/80">
-            {info.notes}
+          <div className="rounded-[22px] bg-secondary-container px-4 py-3.5 text-on-secondary-container">
+            <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-on-secondary-container/70">
+              更新内容
+            </p>
+            <p className="text-sm font-medium leading-relaxed">{info.notes}</p>
           </div>
         ) : null}
 
         {status === 'downloading' ? (
-          <div className="space-y-2">
-            <Progress value={percent} className="h-2" />
-            <p className="text-xs text-muted-foreground">正在下载 {percent}%…</p>
+          <div className="rounded-[22px] bg-surface-container-low p-4">
+            <div className="flex items-end justify-between gap-3">
+              <p className="text-xs font-bold leading-relaxed text-on-surface-variant">
+                正在下载 {percent}%…
+              </p>
+              <span className="text-[22px] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-primary">
+                {percent}%
+              </span>
+            </div>
+            <Progress value={percent} className="mt-3" />
           </div>
         ) : null}
         {status === 'installing' ? (
-          <p className="text-sm text-primary">下载完成，正在打开安装界面…</p>
+          <div className="flex items-center gap-2.5 rounded-[22px] bg-tertiary-container px-4 py-3 text-[13px] font-extrabold text-on-tertiary-container">
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            <p>下载完成，正在打开安装界面…</p>
+          </div>
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? (
+          <div className="flex items-start gap-2.5 rounded-[20px] bg-error-container px-4 py-3 text-on-error-container">
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="text-[13px] font-bold leading-relaxed">{error}</p>
+          </div>
+        ) : null}
 
         <DialogFooter className="gap-2 sm:gap-2">
           {required ? (
-            <p className="mr-auto text-xs text-muted-foreground">当前版本已停止服务，请更新后继续使用</p>
+            <p className="mr-auto flex items-start gap-1.5 text-left text-xs font-semibold leading-snug text-on-surface-variant">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              当前版本已停止服务，请更新后继续使用
+            </p>
           ) : (
             <Button variant="ghost" disabled={status !== 'idle'} onClick={onClose}>
               以后再说
             </Button>
           )}
-          <Button onClick={() => void start()} disabled={status !== 'idle'}>
-            <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          <Button className="font-extrabold" onClick={() => void start()} disabled={status !== 'idle'}>
+            <Download className="h-[18px] w-[18px]" aria-hidden="true" />
             {status === 'idle' ? '立即更新' : '更新中…'}
           </Button>
         </DialogFooter>

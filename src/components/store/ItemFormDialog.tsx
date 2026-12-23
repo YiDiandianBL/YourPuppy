@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Coins, Gift, PencilLine } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -79,8 +80,22 @@ export default function ItemFormDialog({
         if (!next && !submitting) onOpenChange(next);
       }}
     >
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogHeader className="gap-2.5">
+          <span
+            aria-hidden="true"
+            className={`flex h-12 w-12 -rotate-3 items-center justify-center rounded-[18px] shadow-[0_3px_0_rgba(62,31,14,0.10)] ${
+              editing
+                ? 'bg-secondary-container text-on-secondary-container'
+                : 'bg-primary-container text-on-primary-container'
+            }`}
+          >
+            {editing ? (
+              <PencilLine className="h-6 w-6" strokeWidth={2.2} />
+            ) : (
+              <Gift className="h-6 w-6" strokeWidth={2.2} />
+            )}
+          </span>
           <DialogTitle>{editing ? '编辑物品' : '上架新物品'}</DialogTitle>
           <DialogDescription>
             {editing
@@ -99,11 +114,19 @@ export default function ItemFormDialog({
               maxLength={20}
               placeholder="例如：一起看一场电影"
             />
-            {errors.name ? <p className="text-sm text-destructive">{errors.name}</p> : null}
+            {errors.name ? <p className="text-sm font-bold text-error">{errors.name}</p> : null}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="item-price">需要多少 puppy 币</Label>
+          <div className="space-y-2 rounded-[24px] bg-lemon-container/70 p-3.5">
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sun text-on-sun"
+              >
+                <Coins className="h-4 w-4" strokeWidth={2.5} />
+              </span>
+              <Label htmlFor="item-price">需要多少 puppy 币</Label>
+            </div>
             <Input
               id="item-price"
               type="number"
@@ -113,7 +136,7 @@ export default function ItemFormDialog({
               onChange={(event) => setPrice(event.target.value)}
               placeholder="例如：30"
             />
-            {errors.price ? <p className="text-sm text-destructive">{errors.price}</p> : null}
+            {errors.price ? <p className="text-sm font-bold text-error">{errors.price}</p> : null}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -130,9 +153,9 @@ export default function ItemFormDialog({
                 placeholder="不限"
               />
               {errors.stock ? (
-                <p className="text-sm text-destructive">{errors.stock}</p>
+                <p className="text-sm font-bold text-error">{errors.stock}</p>
               ) : (
-                <p className="text-xs text-muted-foreground">留空不限</p>
+                <p className="text-xs font-medium text-on-surface-variant">留空不限</p>
               )}
             </div>
             <div className="space-y-2">
@@ -148,9 +171,9 @@ export default function ItemFormDialog({
                 placeholder="不限"
               />
               {errors.perPuppyLimit ? (
-                <p className="text-sm text-destructive">{errors.perPuppyLimit}</p>
+                <p className="text-sm font-bold text-error">{errors.perPuppyLimit}</p>
               ) : (
-                <p className="text-xs text-muted-foreground">留空不限</p>
+                <p className="text-xs font-medium text-on-surface-variant">留空不限</p>
               )}
             </div>
           </div>
@@ -165,9 +188,9 @@ export default function ItemFormDialog({
               onChange={(event) => setExpiresAt(event.target.value)}
             />
             {errors.expiresAt ? (
-              <p className="text-sm text-destructive">{errors.expiresAt}</p>
+              <p className="text-sm font-bold text-error">{errors.expiresAt}</p>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs font-medium leading-relaxed text-on-surface-variant">
                 {item && item.expiresAt < today
                   ? '这件物品已经过期；可以改名称/价格，或把日期延长到今天以后。'
                   : '过了这一天就不能再兑换了。'}
@@ -176,7 +199,11 @@ export default function ItemFormDialog({
           </div>
 
           <DialogFooter>
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <Button
+              type="submit"
+              className="h-12 w-full rounded-full text-[15px] font-extrabold shadow-[0_4px_0_rgba(62,31,14,0.16)] disabled:shadow-none"
+              disabled={submitting}
+            >
               {submitting ? (editing ? '保存中…' : '上架中…') : editing ? '保存修改' : '确认上架'}
             </Button>
           </DialogFooter>
