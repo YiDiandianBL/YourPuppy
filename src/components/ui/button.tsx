@@ -4,38 +4,31 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * Material 3 Expressive buttons: full pills, bold labels, tonal state layers and a springy press.
+ * Variants keep the legacy names so existing call sites keep their semantics.
+ */
 const buttonVariants = cva(
-  // Base button styles with elevate system for hover/active states.
-  // hover-elevate: applies subtle dark overlay on hover
-  // active-elevate-2: applies stronger dark overlay when pressed
-  "tap inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover-elevate active-elevate-2",
+  "tap inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35 disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          // 暖橙渐变 + 顶部高光，按下有回弹
-          "border border-primary-border bg-gradient-to-b from-[hsl(28_94%_60%)] to-[hsl(21_84%_49%)] text-primary-foreground shadow-[0_10px_22px_-12px_hsl(22_80%_40%/0.9),inset_0_1px_0_hsl(0_0%_100%/0.35)]",
+          "bg-primary text-on-primary shadow-[0_2px_0_rgba(62,31,14,0.14)] hover:bg-primary/90 active:shadow-none",
         destructive:
-          // Destructive action button with matching border
-          "bg-destructive text-destructive-foreground border border-destructive-border",
+          "bg-error text-on-error shadow-[0_2px_0_rgba(62,31,14,0.14)] hover:bg-error/90 active:shadow-none",
         outline:
-          // Shows the background color of whatever card / sidebar / accent background it is inside of.
-          // Inherits the current text color.
-          "border [border-color:var(--button-outline)] bg-white/45 backdrop-blur-md shadow-xs active:shadow-none",
+          "border border-outline bg-transparent text-primary hover:bg-primary/8 active:bg-primary/12",
         secondary:
-          // Subtle filled button for secondary actions
-          "bg-secondary/80 text-secondary-foreground border border-secondary-border backdrop-blur",
-        // Add a transparent border so that when someone toggles a border on later, it doesn't shift layout/size.
-        ghost: "border border-transparent",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/70",
+        ghost:
+          "border border-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface active:bg-surface-container-highest",
       },
-      // Heights are set as "min" heights, because sometimes AI will place large amount of content
-      // inside buttons. With a min-height they will look appropriate with small amounts of content,
-      // but will expand to fit large amounts of content.
       size: {
-        default: "min-h-10 px-4 py-2",
-        sm: "min-h-8 rounded-lg px-3 text-xs",
-        lg: "min-h-12 rounded-2xl px-8 text-[15px]",
-        icon: "h-10 w-10",
+        default: "min-h-11 px-5 py-2.5",
+        sm: "min-h-9 px-4 py-1.5 text-sm [&_svg]:size-4",
+        lg: "min-h-14 px-8 py-3.5 text-base",
+        icon: "h-11 w-11 min-h-11 w-11 p-0",
       },
     },
     defaultVariants: {

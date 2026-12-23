@@ -7,7 +7,7 @@ export interface ConfettiBurst {
   y: number;
 }
 
-const COLORS = ['#FFB35C', '#F0803C', '#FFD7A1', '#FFC857', '#8FB6D8', '#FFF1DC'];
+const COLORS = ['#FFD45C', '#FF6B35', '#FFDBCB', '#E9DDFF', '#C8F4E4', '#FFF8F4'];
 
 /** 固定种子的伪随机：同一 burst 下粒子位置稳定，不依赖 Math.random。 */
 function seededRandom(seed: number) {

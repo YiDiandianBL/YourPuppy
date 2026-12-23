@@ -70,26 +70,41 @@ export default function SafetyMenu({
             type="button"
             className={
               triggerClassName ??
-              'tap flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground'
+              'tap flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
             }
             aria-label={label}
           >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            <MoreHorizontal className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-36">
-          <DropdownMenuItem disabled={offline} onSelect={() => setReportOpen(true)}>
-            <Flag className="mr-2 h-4 w-4" aria-hidden="true" />
-            举报
+        <DropdownMenuContent align="end" sideOffset={8} collisionPadding={12} className="w-48">
+          <DropdownMenuItem
+            disabled={offline}
+            onSelect={() => setReportOpen(true)}
+            className="min-h-11 gap-2.5"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lemon-container text-on-lemon-container"
+            >
+              <Flag className="h-4 w-4" strokeWidth={2.3} />
+            </span>
+            <span className="font-bold">举报</span>
           </DropdownMenuItem>
           {blockUserId ? (
             <DropdownMenuItem
               variant="destructive"
               disabled={offline}
               onSelect={() => setBlockOpen(true)}
+              className="min-h-11 gap-2.5"
             >
-              <UserX className="mr-2 h-4 w-4" aria-hidden="true" />
-              拉黑
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-error-container text-on-error-container"
+              >
+                <UserX className="h-4 w-4" strokeWidth={2.3} />
+              </span>
+              <span className="font-bold">拉黑</span>
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
@@ -106,6 +121,12 @@ export default function SafetyMenu({
       <AlertDialog open={blockOpen} onOpenChange={setBlockOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <span
+              aria-hidden="true"
+              className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-[18px] bg-error-container text-on-error-container sm:mx-0"
+            >
+              <UserX className="h-5 w-5" strokeWidth={2.4} />
+            </span>
             <AlertDialogTitle>拉黑{blockNickname ? ` ${blockNickname}` : '这个人'}？</AlertDialogTitle>
             <AlertDialogDescription>
               拉黑后，对方的动态和评论不会出现在你这里，个人页隐藏对方状态，聊天也不能发新消息。绑定关系默认保留，你可以在“我的 → 黑名单”解除。

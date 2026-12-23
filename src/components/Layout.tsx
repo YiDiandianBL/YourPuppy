@@ -40,9 +40,9 @@ export default function Layout() {
   const role = user?.role ?? pathRole;
 
   return (
-    <div className="app-aurora relative flex min-h-dvh flex-col overflow-x-clip">
+    <div className="m3-app relative flex min-h-dvh flex-col overflow-x-clip">
       <AppHeader role={role} nickname={user?.nickname} avatar={user?.avatar} />
-      <main className="relative z-10 mx-auto w-full min-w-0 max-w-3xl flex-1 px-4 pb-32 pt-4">
+      <main className="m3-main relative z-10 mx-auto w-full min-w-0 max-w-3xl flex-1 px-4 pb-32 pt-3">
         <NetworkBanner />
         <Outlet />
       </main>
@@ -51,4 +51,3 @@ export default function Layout() {
     </div>
   );
 }
-

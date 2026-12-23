@@ -9,7 +9,6 @@ import MediaImage from '@/components/common/MediaImage';
 import EmptyState from '@/components/common/EmptyState';
 import MessageActionSheet from '@/components/chat/MessageActionSheet';
 import SafetyMenu from '@/components/safety/SafetyMenu';
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,6 +58,22 @@ interface ChatViewProps {
   onBlockChanged?: () => void;
 }
 
+const AVATAR_TONES = [
+  'bg-secondary text-secondary-foreground',
+  'bg-tertiary-container text-on-tertiary-container',
+  'bg-sky-container text-on-sky-container',
+  'bg-blush-container text-on-blush-container',
+  'bg-lemon-container text-on-lemon-container',
+];
+
+function avatarTone(seed: string) {
+  let sum = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    sum = (sum + seed.charCodeAt(index)) % 997;
+  }
+  return AVATAR_TONES[sum % AVATAR_TONES.length];
+}
+
 function QuotedMessage({
   message,
   mine,
@@ -79,24 +94,26 @@ function QuotedMessage({
       type="button"
       aria-label={`引用 ${reply.senderNickname}：${label}`}
       onClick={() => onJump(reply.id)}
-      className={
-        mine
-          ? 'mb-1.5 flex w-full items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 text-left'
-          : 'mb-1.5 flex w-full items-center gap-2 rounded-lg bg-black/[0.035] px-2 py-1.5 text-left'
-      }
+      className={`tap mb-2 flex w-full items-center gap-2 rounded-[14px] bg-secondary-container px-2.5 py-2 text-left text-on-secondary-container ${
+        mine ? 'shadow-[0_1px_0_rgba(58,11,0,0.16)]' : 'shadow-[0_1px_2px_rgba(62,31,14,0.06)]'
+      }`}
     >
       {thumb ? (
-        <MediaImage src={thumb} group="chat" alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
+        <MediaImage src={thumb} group="chat" alt="" className="h-9 w-9 shrink-0 rounded-[10px] object-cover" />
       ) : reply.image && !deleted ? (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-black/5">
-          <ImageIcon className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-on-secondary-container/10">
+          <ImageIcon className="h-4 w-4 opacity-70" aria-hidden="true" />
         </span>
-      ) : null}
+      ) : (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-on-secondary-container/10">
+          <Quote className="h-4 w-4" aria-hidden="true" />
+        </span>
+      )}
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-[10px] font-medium ${mine ? 'text-white/80' : 'text-muted-foreground'}`}>
+        <span className="block truncate text-[10.5px] font-bold text-on-secondary-container/70">
           {reply.senderNickname}
         </span>
-        <span className={`block truncate text-[11px] ${mine ? 'text-white/85' : 'text-foreground/70'}`}>
+        <span className="block truncate text-[12px] font-semibold leading-snug">
           {label}
         </span>
       </span>
@@ -432,61 +449,66 @@ export default function ChatView({
 
   return createPortal(
     <div
-      className="fixed inset-x-0 top-0 z-50 flex min-h-0 flex-col bg-[#fdf4e8]"
+      className="fixed inset-x-0 top-0 z-50 flex min-h-0 flex-col overflow-hidden bg-surface text-on-surface"
       style={{ height: viewportHeight ? `${viewportHeight}px` : '100dvh' }}
     >
-      <header
-        data-glass-host=""
-        className="safe-top glass-bar shrink-0 border-b border-white/60 px-2 pb-1"
-      >
-        <GlassLayer
-          material="clear"
-          tint={0.5}
-          blur={12}
-          pull={false}
-          swell={false}
-          pulse={conversation.id}
-          optics={{
-            tintColor: 'hsl(34 100% 98%)',
-            borderColor: 'hsl(30 55% 82%)',
-            borderAlpha: 0.28,
-            borderWidth: 1,
-            outlineColor: '#ffffff',
-            outlineAlpha: 0.45,
-            outlineWidth: 1,
-            saturation: 1.15,
-            light: 0.55,
-            reflection: 0.12,
-            fresnel: 0.32,
-            inner: 0.22,
-            caustic: 0.08,
-            rim: 0.55,
-            shadow: 0.32,
-            mirror: 0,
-          }}
-        />
-        <div className="flex items-center gap-2 py-1.5">
-          <Button size="icon" variant="ghost" aria-label="返回会话列表" onClick={onBack}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-64 overflow-hidden">
+        <span className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-primary-container/80" />
+        <span className="absolute -left-20 top-28 h-44 w-44 rounded-[44%] bg-secondary-container/70" />
+      </div>
+
+      <header className="safe-top relative z-10 shrink-0 px-3 pb-2 pt-1.5">
+        <div className="flex items-center gap-2.5 rounded-[26px] border border-outline-variant/45 bg-surface-container-lowest/95 p-2 shadow-[0_2px_0_rgba(62,31,14,0.04)]">
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="返回会话列表"
+            onClick={onBack}
+            className="h-11 w-11 shrink-0 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest"
+          >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Button>
+
+          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-primary-container text-on-primary-container">
+            <span aria-hidden="true" className="m3-sunburst absolute -right-3 -top-3 h-12 w-12 text-brand-orange" />
+            {conversation.type === 'group' ? (
+              <Users className="relative h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
+            ) : (
+              <span className="relative text-[18px] font-extrabold tracking-[-0.03em]">{title.slice(0, 1)}</span>
+            )}
+            <span
+              aria-hidden="true"
+              className="absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full bg-tertiary ring-2 ring-primary-container"
+            />
+          </span>
+
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               {peerId ? (
-                <Link to={`/users/${peerId}`} className="min-w-0 truncate text-[15px] font-semibold text-foreground">
+                <Link
+                  to={`/users/${peerId}`}
+                  className="block min-w-0 truncate text-[18px] font-extrabold leading-tight tracking-[-0.025em] text-on-surface"
+                >
                   {title}
                 </Link>
               ) : (
-                <h2 className="truncate text-[15px] font-semibold text-foreground">{title}</h2>
+                <h2 className="min-w-0 truncate text-[18px] font-extrabold leading-tight tracking-[-0.025em] text-on-surface">
+                  {title}
+                </h2>
               )}
               {conversation.type === 'group' ? (
-                <Badge variant="secondary" className="shrink-0 rounded-full px-1.5 py-0 text-[10px]">
-                  <Users className="mr-0.5 h-2.5 w-2.5" aria-hidden="true" />
+                <Badge variant="secondary" className="shrink-0 gap-1 rounded-full px-2 py-1 text-[10px]">
+                  <Users className="h-2.5 w-2.5" aria-hidden="true" />
                   全员
                 </Badge>
               ) : null}
             </div>
-            <p className="truncate text-[11px] text-muted-foreground">{hint}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-on-surface-variant">
+              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-tertiary" />
+              <span className="truncate">{hint}</span>
+            </p>
           </div>
+
           {peerId ? (
             <SafetyMenu
               reportTarget={{
@@ -497,41 +519,54 @@ export default function ChatView({
               blockUserId={blockedByMe ? undefined : peerId}
               blockNickname={title}
               onBlocked={onBlockChanged}
+              triggerClassName="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
             />
           ) : null}
         </div>
       </header>
 
       {blockedByMe || blockedMe ? (
-        <div className="border-b border-amber-200/70 bg-amber-50 px-4 py-2.5 text-xs leading-relaxed text-amber-900">
-          {blockedByMe ? (
-            <div className="flex items-center justify-between gap-3">
-              <span>你已拉黑对方，当前不能发新消息。</span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-7 shrink-0 rounded-full border-amber-300 bg-white/70 px-3 text-amber-900"
-                disabled={unblocking}
-                onClick={() => void handleUnblock()}
-              >
-                <ShieldOff className="mr-1 h-3 w-3" aria-hidden="true" />
-                {unblocking ? '处理中…' : '解除拉黑'}
-              </Button>
-            </div>
-          ) : (
-            <span>对方已把你拉黑，暂时不能发新消息。</span>
-          )}
+        <div className="relative z-10 mx-3 mb-1 shrink-0">
+          <div className="flex items-center gap-3 rounded-[22px] bg-lemon-container px-3.5 py-2.5 text-xs leading-relaxed text-on-lemon-container">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-lemon-container/10">
+              <ShieldOff className="h-4 w-4" strokeWidth={2.3} aria-hidden="true" />
+            </span>
+            {blockedByMe ? (
+              <div className="flex min-w-0 flex-1 items-center justify-between gap-2.5">
+                <span className="font-semibold">你已拉黑对方，当前不能发新消息。</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-9 min-h-9 shrink-0 rounded-full border-transparent bg-surface-container-lowest px-3.5 text-xs font-extrabold text-on-lemon-container shadow-sm hover:bg-surface-container-lowest/85"
+                  disabled={unblocking}
+                  onClick={() => void handleUnblock()}
+                >
+                  <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  {unblocking ? '处理中…' : '解除拉黑'}
+                </Button>
+              </div>
+            ) : (
+              <span className="min-w-0 flex-1 font-semibold">对方已把你拉黑，暂时不能发新消息。</span>
+            )}
+          </div>
         </div>
       ) : null}
 
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3"
+        className="relative z-10 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3.5 py-3.5"
       >
         {loading && displayMessages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">加载中…</p>
+          <div className="flex flex-col items-center justify-center gap-2.5 py-12">
+            <span className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-primary [animation-delay:-0.3s]" />
+              <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-brand-orange [animation-delay:-0.15s]" />
+              <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-secondary" />
+            </span>
+            <p className="text-sm font-semibold text-on-surface-variant">加载中…</p>
+          </div>
         ) : displayMessages.length === 0 ? (
           <EmptyState
             icon={<Send className="h-5 w-5" aria-hidden="true" />}
@@ -546,7 +581,7 @@ export default function ChatView({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 rounded-full px-3 text-xs"
+                  className="h-9 min-h-9 rounded-full border-outline-variant/60 bg-surface-container-lowest px-4 text-xs font-extrabold text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                   disabled={loadingOlder}
                   onClick={() => void handleLoadOlder()}
                 >
@@ -556,135 +591,139 @@ export default function ChatView({
             ) : null}
             {displayMessages.map((message) => {
               const mine = message.senderId === currentUser.id;
+              const outboxFailed = message.outboxStatus === 'failed';
 
-            return (
-              <div
-                key={message.id}
-                id={`message-${message.id}`}
-                className={`scroll-mt-24 rounded-2xl transition-colors duration-500 ${
-                  mine ? 'flex items-end justify-end gap-1.5' : 'flex items-end justify-start gap-1.5'
-                } ${highlightId === message.id ? 'bg-primary/10' : ''}`}
-                onPointerDown={(event) => beginLongPress(message, event)}
-                onPointerMove={moveLongPress}
-                onPointerUp={clearLongPress}
-                onPointerCancel={clearLongPress}
-                onContextMenu={(event) => {
-                  if (message.deleted) return;
-                  event.preventDefault();
-                  setActionMessage(message);
-                }}
-                onClickCapture={(event) => {
-                  if (!suppressClick.current) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  suppressClick.current = false;
-                }}
-              >
-                {!mine ? (
-                  message.senderAvatar ? (
-                    <img
-                      src={message.senderAvatar}
-                      alt=""
-                      className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-white/70"
-                    />
-                  ) : (
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[hsl(32_100%_90%)] to-[hsl(24_100%_82%)] text-xs font-semibold text-[hsl(22_75%_30%)] ring-1 ring-white/70">
-                      {message.senderNickname.slice(0, 1)}
-                    </span>
-                  )
-                ) : null}
-
-                <div className={mine ? 'flex max-w-[78%] flex-col items-end' : 'flex max-w-[78%] flex-col items-start'}>
+              return (
+                <div
+                  key={message.id}
+                  id={`message-${message.id}`}
+                  className={`scroll-mt-28 rounded-[28px] transition-colors duration-500 ${
+                    mine ? 'flex justify-end' : 'flex items-start justify-start gap-2'
+                  } ${highlightId === message.id ? '-m-1.5 bg-primary-container/70 p-1.5 ring-2 ring-primary/25' : ''}`}
+                  onPointerDown={(event) => beginLongPress(message, event)}
+                  onPointerMove={moveLongPress}
+                  onPointerUp={clearLongPress}
+                  onPointerCancel={clearLongPress}
+                  onContextMenu={(event) => {
+                    if (message.deleted) return;
+                    event.preventDefault();
+                    setActionMessage(message);
+                  }}
+                  onClickCapture={(event) => {
+                    if (!suppressClick.current) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    suppressClick.current = false;
+                  }}
+                >
                   {!mine ? (
-                    <p className="mb-0.5 px-1 text-[10px] font-medium text-muted-foreground">
-                      {message.senderNickname}
-                    </p>
-                  ) : null}
-                  <div
-                    className={
-                      mine
-                        ? 'select-none rounded-[18px] rounded-br-md bg-gradient-to-br from-[hsl(28_95%_62%)] to-[hsl(22_88%_54%)] px-3 py-2 text-primary-foreground shadow-[0_8px_18px_-10px_hsl(22_80%_45%/0.8)]'
-                        : 'select-none rounded-[18px] rounded-bl-md border border-white/70 bg-white/85 px-3 py-2 text-foreground shadow-[0_6px_16px_-12px_hsl(25_40%_30%/0.5)]'
-                    }
-                  >
-                    {message.replyTo ? (
-                      <QuotedMessage message={message} mine={mine} onJump={jumpToMessage} />
-                    ) : null}
-                    {message.deleted ? (
-                      <p className="text-sm italic opacity-70">该消息已删除</p>
+                    message.senderAvatar ? (
+                      <img
+                        src={message.senderAvatar}
+                        alt=""
+                        className="mt-0.5 h-9 w-9 shrink-0 rounded-[14px] object-cover shadow-sm ring-2 ring-surface-container-lowest"
+                      />
                     ) : (
-                      <>
-                        {message.text ? (
-                          <p className="whitespace-pre-wrap break-words text-[14.5px] leading-relaxed font-sans">
-                            {message.text}
-                          </p>
-                        ) : null}
-                        {message.images.length > 0 ? (
-                          <div className="mt-1 grid grid-cols-2 gap-1">
-                            {message.images.map((url, index) => (
-                              <button
-                                key={`${message.id}-${index}`}
-                                type="button"
-                                className="tap overflow-hidden rounded-xl"
-                                aria-label={`查看第 ${index + 1} 张聊天图片`}
-                                onClick={() => setViewer({ images: message.images, thumbs: message.imageThumbs, index })}
-                              >
-                                <MediaImage
-                                  src={url}
-                                  thumbSrc={message.imageThumbs?.[index]}
-                                  group="chat"
-                                  alt="聊天图片"
-                                  className="max-h-40 w-full object-cover"
-                                />
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-2 px-1">
-                    <span className="text-[10px] text-muted-foreground">
-                      {formatDateTime(message.createdAt)}
-                    </span>
-                    {message.outboxStatus ? (
                       <span
-                        className={
-                          message.outboxStatus === 'failed'
-                            ? 'text-[10px] text-destructive'
-                            : 'text-[10px] text-muted-foreground'
-                        }
-                        title={message.outboxError || undefined}
+                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] text-[13px] font-extrabold shadow-sm ring-2 ring-surface-container-lowest ${avatarTone(message.senderId || message.senderNickname)}`}
                       >
-                        {message.outboxStatus === 'failed'
-                          ? '发送失败'
-                          : message.outboxStatus === 'sending'
-                            ? '发送中…'
-                            : '等待发送'}
+                        {message.senderNickname.slice(0, 1)}
                       </span>
+                    )
+                  ) : null}
+
+                  <div className={mine ? 'flex max-w-[80%] flex-col items-end' : 'flex max-w-[80%] flex-col items-start'}>
+                    {!mine ? (
+                      <p className="mb-1 pl-1 text-[11px] font-bold tracking-[-0.005em] text-on-surface-variant">
+                        {message.senderNickname}
+                      </p>
                     ) : null}
-                    {message.outboxStatus === 'failed' && message.outboxId ? (
-                      <button
-                        type="button"
-                        className="text-[10px] text-primary underline"
-                        onClick={() => void handleRetryOutbox(message.outboxId as string)}
-                      >
-                        重试
-                      </button>
-                    ) : null}
-                    {message.outboxId ? (
-                      <button
-                        type="button"
-                        className="text-[10px] text-muted-foreground underline"
-                        onClick={() => void handleCancelOutbox(message.outboxId as string)}
-                      >
-                        取消
-                      </button>
-                    ) : null}
+                    <div
+                      className={
+                        mine
+                          ? `select-none rounded-[22px] rounded-br-[8px] bg-primary px-3.5 py-2.5 text-on-primary shadow-[0_3px_0_rgba(62,31,14,0.14)] ${outboxFailed ? 'ring-2 ring-error/60' : ''}`
+                          : 'select-none rounded-[22px] rounded-bl-[8px] border border-outline-variant/45 bg-surface-container-lowest px-3.5 py-2.5 text-on-surface shadow-[0_1px_2px_rgba(62,31,14,0.05)]'
+                      }
+                    >
+                      {message.replyTo ? (
+                        <QuotedMessage message={message} mine={mine} onJump={jumpToMessage} />
+                      ) : null}
+                      {message.deleted ? (
+                        <p className="text-sm italic opacity-80">该消息已删除</p>
+                      ) : (
+                        <>
+                          {message.text ? (
+                            <p className="whitespace-pre-wrap break-words font-sans text-[15px] leading-relaxed">
+                              {message.text}
+                            </p>
+                          ) : null}
+                          {message.images.length > 0 ? (
+                            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                              {message.images.map((url, index) => (
+                                <button
+                                  key={`${message.id}-${index}`}
+                                  type="button"
+                                  className="tap overflow-hidden rounded-[16px]"
+                                  aria-label={`查看第 ${index + 1} 张聊天图片`}
+                                  onClick={() => setViewer({ images: message.images, thumbs: message.imageThumbs, index })}
+                                >
+                                  <MediaImage
+                                    src={url}
+                                    thumbSrc={message.imageThumbs?.[index]}
+                                    group="chat"
+                                    alt="聊天图片"
+                                    className="max-h-44 w-full object-cover"
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                    <div className={`mt-1 flex flex-wrap items-center gap-1.5 px-1 ${mine ? 'justify-end' : 'justify-start'}`}>
+                      <span className="text-[10.5px] font-medium tabular-nums text-on-surface-variant">
+                        {formatDateTime(message.createdAt)}
+                      </span>
+                      {message.outboxStatus ? (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            outboxFailed
+                              ? 'bg-error-container text-on-error-container'
+                              : 'bg-surface-container-high text-on-surface-variant'
+                          }`}
+                          title={message.outboxError || undefined}
+                        >
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                          {outboxFailed
+                            ? '发送失败'
+                            : message.outboxStatus === 'sending'
+                              ? '发送中…'
+                              : '等待发送'}
+                        </span>
+                      ) : null}
+                      {outboxFailed && message.outboxId ? (
+                        <button
+                          type="button"
+                          className="tap rounded-full bg-primary px-2.5 py-1 text-[10px] font-extrabold text-on-primary"
+                          onClick={() => void handleRetryOutbox(message.outboxId as string)}
+                        >
+                          重试
+                        </button>
+                      ) : null}
+                      {message.outboxId ? (
+                        <button
+                          type="button"
+                          className="tap rounded-full bg-surface-container-high px-2.5 py-1 text-[10px] font-extrabold text-on-surface-variant hover:bg-surface-container-highest"
+                          onClick={() => void handleCancelOutbox(message.outboxId as string)}
+                        >
+                          取消
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
+              );
             })}
           </>
         )}
@@ -694,93 +733,70 @@ export default function ChatView({
       {blockedByMe || blockedMe ? null : (
         <form
           onSubmit={handleSend}
-          data-glass-host=""
-          className="glass-bar shrink-0 border-t border-white/60 px-2.5 pt-2"
+          className="relative z-10 shrink-0 px-3 pt-1"
           style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
         >
-          <GlassLayer
-            material="clear"
-            tint={0.58}
-            blur={14}
-            pull={false}
-            swell={false}
-            pulse={sending}
-            optics={{
-              tintColor: 'hsl(34 100% 98%)',
-              borderColor: 'hsl(30 55% 82%)',
-              borderAlpha: 0.3,
-              borderWidth: 1,
-              outlineColor: '#ffffff',
-              outlineAlpha: 0.5,
-              outlineWidth: 1,
-              saturation: 1.14,
-              light: 0.52,
-              reflection: 0.1,
-              fresnel: 0.3,
-              inner: 0.22,
-              caustic: 0.08,
-              rim: 0.55,
-              shadow: 0.38,
-              mirror: 0,
-            }}
-          />
-          <ImagePicker images={images} onChange={setImages} disabled={sending} />
-          {replyTo ? (
-            <div className="mt-1 flex items-center gap-2 rounded-xl bg-white/70 px-2.5 py-1.5">
-              <Quote className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-medium text-muted-foreground">
-                  回复 {replyTo.senderNickname}
-                </p>
-                <p className="truncate text-[11px] text-foreground/75">
-                  {replyTo.text.trim() || (replyTo.images.length > 0 ? '[图片]' : '')}
-                </p>
+          <div className="rounded-[28px] border border-outline-variant/55 bg-surface-container-low p-2.5 shadow-[0_-8px_26px_-20px_rgba(62,31,14,0.35)]">
+            <ImagePicker images={images} onChange={setImages} disabled={sending} />
+            {replyTo ? (
+              <div className="mt-2 flex items-center gap-2.5 rounded-[20px] bg-secondary-container px-3 py-2.5 text-on-secondary-container">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-secondary-container/10">
+                  <Quote className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold text-on-secondary-container/75">
+                    回复 {replyTo.senderNickname}
+                  </p>
+                  <p className="truncate text-[13px] font-semibold leading-snug">
+                    {replyTo.text.trim() || (replyTo.images.length > 0 ? '[图片]' : '')}
+                  </p>
+                </div>
+                {replyTo.images.length > 0 ? (
+                  <MediaImage
+                    src={replyTo.imageThumbs?.[0] ?? replyTo.images[0]}
+                    group="chat"
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-[12px] object-cover"
+                  />
+                ) : null}
+                <button
+                  type="button"
+                  aria-label="取消引用"
+                  className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-secondary-container/10 text-on-secondary-container hover:bg-on-secondary-container/15"
+                  onClick={() => setReplyTo(null)}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-              {replyTo.images.length > 0 ? (
-                <MediaImage
-                  src={replyTo.imageThumbs?.[0] ?? replyTo.images[0]}
-                  group="chat"
-                  alt=""
-                  className="h-8 w-8 shrink-0 rounded-md object-cover"
-                />
-              ) : null}
-              <button
-                type="button"
-                aria-label="取消引用"
-                className="tap flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-                onClick={() => setReplyTo(null)}
+            ) : null}
+            <div className="mt-2 flex items-end gap-2">
+              <Textarea
+                ref={textareaRef}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder={
+                  replyTo
+                    ? `回复 ${replyTo.senderNickname}…`
+                    : online
+                      ? '说点什么…'
+                      : '当前离线，发送后会排队'
+                }
+                maxLength={2000}
+                rows={1}
+                className="max-h-32 flex-1 resize-none"
+              />
+              <Button
+                type="submit"
+                size="icon"
+                aria-label="发送"
+                className="h-[52px] w-[52px] min-h-[52px] shrink-0 rounded-full shadow-[0_3px_0_rgba(62,31,14,0.16)]"
+                disabled={sending || (!text.trim() && images.length === 0)}
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+                <Send className="h-5 w-5" aria-hidden="true" />
+              </Button>
             </div>
-          ) : null}
-          <div className="mt-1 flex items-end gap-2">
-            <Textarea
-              ref={textareaRef}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder={
-                replyTo
-                  ? `回复 ${replyTo.senderNickname}…`
-                  : online
-                    ? '说点什么…'
-                    : '当前离线，发送后会排队'
-              }
-              maxLength={2000}
-              rows={1}
-              className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl bg-white/80"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              aria-label="发送"
-              className="h-10 w-10 shrink-0 rounded-full"
-              disabled={sending || (!text.trim() && images.length === 0)}
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            {error ? <p className="mt-1.5 px-2 text-sm font-semibold text-error">{error}</p> : null}
           </div>
-          {error ? <p className="mt-1 text-sm text-destructive">{error}</p> : null}
         </form>
       )}
 
@@ -822,7 +838,7 @@ export default function ChatView({
             <AlertDialogCancel disabled={deleting}>取消</AlertDialogCancel>
             <AlertDialogAction
               disabled={deleting}
-              className="bg-destructive text-white hover:bg-destructive/90"
+              className="bg-error text-on-error hover:bg-error/90"
               onClick={(event) => {
                 event.preventDefault();
                 void confirmDelete();

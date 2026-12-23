@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, CircleAlert, Flag, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -69,39 +70,55 @@ export default function ReportDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[88dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl">
+      <DialogContent className="max-h-[88dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto">
         <DialogHeader>
+          <span
+            aria-hidden="true"
+            className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-[18px] bg-error-container text-on-error-container sm:mx-0"
+          >
+            <Flag className="h-5 w-5" strokeWidth={2.4} />
+          </span>
           <DialogTitle>举报{targetType === 'post' ? '动态' : '用户'}</DialogTitle>
           <DialogDescription className="break-words">对象：{targetLabel}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">举报原因</p>
+        <div className="space-y-2.5">
+          <p className="text-sm font-extrabold text-on-surface">举报原因</p>
+          {/* M3 选择胶囊：选中为实心主色 + 对勾，未选中为描边 + 浅色底 */}
           <div className="grid grid-cols-2 gap-2">
-            {REPORT_REASONS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => {
-                  setReason(item.value);
-                  setError('');
-                }}
-                aria-pressed={reason === item.value}
-                className={
-                  reason === item.value
-                    ? 'rounded-xl border-2 border-primary bg-secondary/60 px-3 py-2 text-sm font-medium text-foreground'
-                    : 'rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground hover:border-primary/40'
-                }
-              >
-                {item.label}
-              </button>
-            ))}
+            {REPORT_REASONS.map((item) => {
+              const selected = reason === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => {
+                    setReason(item.value);
+                    setError('');
+                  }}
+                  aria-pressed={selected}
+                  className={`tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 px-2.5 py-2 text-sm font-bold transition-colors ${
+                    selected
+                      ? 'border-primary bg-primary text-on-primary shadow-[0_2px_0_rgba(62,31,14,0.14)]'
+                      : 'border-outline-variant/80 bg-surface-container-low text-on-surface-variant hover:border-primary/45 hover:bg-primary-container/60 hover:text-on-surface'
+                  }`}
+                >
+                  {selected ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />
+                  ) : null}
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="report-detail" className="text-sm font-medium text-foreground">
-            补充说明 <span className="text-xs font-normal text-muted-foreground">（选填，最多 200 字）</span>
+          <label htmlFor="report-detail" className="text-sm font-extrabold text-on-surface">
+            补充说明{' '}
+            <span className="text-xs font-medium text-on-surface-variant">
+              （选填，最多 200 字）
+            </span>
           </label>
           <Textarea
             id="report-detail"
@@ -111,11 +128,26 @@ export default function ReportDialog({
             onChange={(event) => setDetail(event.target.value)}
             placeholder="简单说明发生了什么，方便管理员判断"
           />
-          <p className="text-right text-[11px] text-muted-foreground">{detail.length}/200</p>
+          <p className="pr-1 text-right text-[11px] font-semibold tabular-nums text-on-surface-variant">
+            {detail.length}/200
+          </p>
         </div>
 
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        {offline ? <p className="text-sm text-muted-foreground">离线时只能查看，联网后才能举报。</p> : null}
+        {error ? (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-[18px] bg-error-container px-3.5 py-2.5 text-sm font-semibold leading-relaxed text-on-error-container"
+          >
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+            {error}
+          </p>
+        ) : null}
+        {offline ? (
+          <p className="flex items-center gap-2 rounded-[18px] bg-surface-container-high px-3.5 py-2.5 text-sm font-medium text-on-surface-variant">
+            <WifiOff className="h-4 w-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+            离线时只能查看，联网后才能举报。
+          </p>
+        ) : null}
 
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="ghost" onClick={() => close(false)} disabled={submitting}>

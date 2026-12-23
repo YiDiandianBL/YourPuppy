@@ -16,35 +16,65 @@ export default function ServerSetupPage() {
   };
 
   return (
-    <div className="app-aurora relative flex min-h-dvh flex-col overflow-x-clip">
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-10 pt-[calc(env(safe-area-inset-top,0px)+2rem)]">
-        <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/12 text-primary shadow-sm">
-            <PawPrint className="h-7 w-7" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">YourPuppy</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">连接你的服务器</h1>
+    <div className="m3-app relative flex min-h-dvh flex-col overflow-x-clip">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-10 pt-[calc(env(safe-area-inset-top,0px)+2rem)]">
+        <div className="page-enter">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <span className="relative mb-4 flex h-20 w-20 rotate-[-4deg] items-center justify-center overflow-hidden rounded-[28px] bg-primary text-on-primary shadow-[0_6px_0_rgba(62,31,14,0.16)]">
+              <span className="m3-sunburst absolute inset-0 text-primary-container" aria-hidden="true" />
+              <PawPrint className="relative h-9 w-9" strokeWidth={2.4} aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-3 -right-3 h-9 w-9 rounded-full bg-sun"
+              />
+            </span>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-primary">YourPuppy</p>
+            <h1 className="mt-2 text-[36px] font-extrabold leading-[1.06] tracking-[-0.05em] text-on-surface">
+              连接你的服务器
+            </h1>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              <span className="rounded-full bg-secondary px-3 py-1 text-[11px] font-extrabold text-secondary-foreground">
+                自托管
+              </span>
+              <span className="rounded-full bg-tertiary-container px-3 py-1 text-[11px] font-extrabold text-on-tertiary-container">
+                数据自有
+              </span>
+              <span className="rounded-full bg-sky-container px-3 py-1 text-[11px] font-extrabold text-on-sky-container">
+                只属于你们
+              </span>
+            </div>
+          </div>
+
+          <p className="mb-5 text-center text-sm font-medium leading-relaxed text-on-surface-variant">
+            这个安装包不预置任何服务器。请填写你自己部署的 Puppy 服务地址，账号和数据只会存在那台服务器上。
+          </p>
+
+          <section className="relative overflow-hidden rounded-[36px] border border-outline-variant/45 bg-surface-container-lowest p-5 shadow-[0_24px_60px_-32px_rgba(62,31,14,0.38)] sm:p-7">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-14 h-32 w-32 rounded-full bg-secondary-container"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-12 -left-10 h-24 w-24 rounded-[42%] bg-tertiary-container/80"
+            />
+            <div className="relative">
+              <ServerConfigForm submitLabel={busy ? '正在进入…' : '连接并进入'} busy={busy} onSubmit={save} />
+            </div>
+          </section>
+
+          <div className="mt-5 flex justify-center">
+            <a
+              href={SOURCE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-surface-container-low px-4 py-2 text-center text-xs font-bold text-on-surface-variant underline-offset-4 transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            >
+              还没有服务器？查看自托管部署文档
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </a>
           </div>
         </div>
-
-        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-          这个安装包不预置任何服务器。请填写你自己部署的 Puppy 服务地址，账号和数据只会存在那台服务器上。
-        </p>
-
-        <section className="glass-strong rounded-3xl p-4">
-          <ServerConfigForm submitLabel={busy ? '正在进入…' : '连接并进入'} busy={busy} onSubmit={save} />
-        </section>
-
-        <a
-          href={SOURCE_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-6 inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:underline"
-        >
-          还没有服务器？查看自托管部署文档
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
       </main>
     </div>
   );

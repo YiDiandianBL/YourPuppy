@@ -46,25 +46,36 @@ export default function AppUpdateCard() {
   };
 
   return (
-    <section className="glass rounded-2xl p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-            应用更新
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+    <section className="relative overflow-hidden rounded-[32px] border border-outline-variant/50 bg-surface-container-lowest p-5 shadow-sm">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-lemon-container/75"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 -left-8 h-20 w-20 rounded-[42%] bg-primary-container/50"
+      />
+      <div className="relative flex items-center gap-3.5">
+        <span className="flex h-12 w-12 shrink-0 -rotate-3 items-center justify-center rounded-[18px] bg-sun text-on-sun shadow-[0_3px_0_rgba(62,31,14,0.12)]">
+          <Sparkles className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[17px] font-extrabold tracking-[-0.02em] text-on-surface">应用更新</p>
+          <p className="mt-1 text-xs font-medium leading-relaxed text-on-surface-variant">
             {version ? `当前版本 v${version.versionName}（${version.versionCode}）` : '网页版无需更新'}
           </p>
         </div>
         <Button
           size="sm"
-          variant="outline"
-          className="shrink-0 rounded-full"
+          variant="ghost"
+          className="min-h-11 shrink-0 rounded-full bg-surface-container-high px-4 font-extrabold text-on-surface hover:bg-surface-container-highest"
           onClick={() => void check()}
           disabled={checking}
         >
-          <RefreshCw className={`mr-1 h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <RefreshCw
+            className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
           {checking ? '检查中…' : '检查更新'}
         </Button>
       </div>

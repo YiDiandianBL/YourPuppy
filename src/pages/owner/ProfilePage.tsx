@@ -7,15 +7,9 @@ export default function OwnerProfilePage() {
   const { user } = useAuth();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="我的" description="账户资料与退出登录" />
-      {user ? (
-        <>
-          <AccountInfo user={user} />
-        </>
-      ) : (
-        <LoadingScreen />
-      )}
+      {user ? <AccountInfo user={user} /> : <LoadingScreen />}
     </div>
   );
 }

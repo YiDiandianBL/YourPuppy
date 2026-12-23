@@ -1,6 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { GlassLayer, type GlassOptics } from '@/components/liquid-glass/glass-layer';
 import { cn } from '@/lib/utils';
 
 export type CoinAction = 'add' | 'deduct';
@@ -11,52 +10,12 @@ interface CoinActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> 
   size?: 'sm' | 'lg';
 }
 
-const goodOptics = {
-  tintColor: 'hsl(24 92% 53%)',
-  borderColor: 'hsl(30 90% 70%)',
-  borderAlpha: 0.55,
-  borderWidth: 1.4,
-  outlineColor: 'hsl(20 60% 30%)',
-  outlineAlpha: 0.08,
-  outlineWidth: 1,
-  saturation: 1.2,
-  light: 0.4,
-  reflection: 0.06,
-  fresnel: 0.16,
-  inner: 0.12,
-  caustic: 0.06,
-  bevel: 0.5,
-  bendDepth: 0.12,
-  mirror: 0,
-  shadow: 0.45,
-} satisfies GlassOptics;
-
-const badOptics = {
-  tintColor: 'hsl(210 42% 94%)',
-  borderColor: 'hsl(210 34% 78%)',
-  borderAlpha: 0.9,
-  borderWidth: 1.2,
-  outlineColor: 'hsl(214 40% 30%)',
-  outlineAlpha: 0.08,
-  outlineWidth: 1,
-  saturation: 0.9,
-  light: 0.4,
-  reflection: 0.06,
-  fresnel: 0.16,
-  inner: 0.12,
-  caustic: 0.05,
-  bevel: 0.5,
-  bendDepth: 0.12,
-  mirror: 0,
-  shadow: 0.4,
-} satisfies GlassOptics;
-
 /**
- * 加币 / 扣币主按钮：
- * - 左侧硬币徽章用「＋ / －」明确方向，不依赖颜色区分
+ * 加币 / 扣币主按钮（Material 3 Expressive）：
+ * - 左侧圆形硬币井用「＋ / －」明确方向，不依赖颜色区分
  * - 主标题下面补一行「加币 · 做得好」/「扣币 · 下次加油」
- * - 两个按钮等大：Good Boy 暖橙实底微微上浮，Bad Boy 雾蓝描边微微内凹
- * - 液态玻璃层负责边缘高光、折射和选中脉冲，保留原来的暖橙/雾蓝语义
+ * - Good Boy 用暖橙 tonal 色块，Bad Boy 用天空蓝 tonal 色块；选中后切成饱和主色并上浮
+ * - 不再渲染液态玻璃层，改用纯色块 + 圆形装饰 + 大圆角
  */
 export default function CoinActionButton({
   action,
@@ -66,47 +25,85 @@ export default function CoinActionButton({
   ...props
 }: CoinActionButtonProps) {
   const good = action === 'add';
+  const large = size === 'lg';
+
   return (
     <button
       type="button"
-      data-glass-host=""
+      data-action={action}
+      data-selected={selected ? 'true' : undefined}
       className={cn(
-        'coin-action coin-action--glass',
-        good ? 'coin-action--good' : 'coin-action--bad',
-        size === 'lg' && 'coin-action--lg',
-        selected && 'coin-action--selected',
+        'tap relative flex min-h-[60px] min-w-0 items-center justify-center gap-2 overflow-hidden rounded-[24px] border-[1.5px] px-2.5 py-2 text-left transition-[transform,box-shadow,background-color,color] duration-200',
+        large && 'min-h-[112px] flex-col gap-1.5 rounded-[28px] px-2 py-3 text-center',
+        good
+          ? selected
+            ? 'border-primary bg-primary text-on-primary shadow-[0_4px_0_rgba(62,31,14,0.18)]'
+            : 'border-primary/10 bg-primary-container text-on-primary-container'
+          : selected
+            ? 'border-info bg-info text-info-foreground shadow-[0_4px_0_rgba(15,40,70,0.2)]'
+            : 'border-on-sky-container/10 bg-sky-container text-on-sky-container',
         className,
       )}
       {...props}
     >
-      <GlassLayer
-        material="clear"
-        tint={0.9}
-        pull={false}
-        swell={false}
-        pulse={selected}
-        pulseHold={0.22}
-        optics={good ? goodOptics : badOptics}
-      />
       <span
         aria-hidden="true"
-        className="coin-action__glow pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+        className={cn(
+          'pointer-events-none absolute -right-3 -top-4 h-14 w-14 rounded-full',
+          good
+            ? selected
+              ? 'bg-sun/25'
+              : 'bg-surface-container-lowest/55'
+            : 'bg-surface-container-lowest/55',
+        )}
       />
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute inset-0 z-0 rounded-[inherit]',
+          'relative z-10 flex shrink-0 items-center justify-center rounded-full',
+          large ? 'h-11 w-11' : 'h-8 w-8',
           good
-            ? 'bg-[radial-gradient(120%_170%_at_16%_0%,hsl(36_100%_76%/0.5),transparent_56%)]'
-            : 'bg-[linear-gradient(160deg,hsl(210_45%_99%/0.5),transparent_70%)]',
+            ? selected
+              ? 'bg-sun text-on-sun'
+              : 'bg-primary text-on-primary'
+            : 'bg-surface-container-lowest text-on-sky-container',
         )}
-      />
-      <span className="coin-action__badge relative z-10" aria-hidden="true">
-        {good ? <Plus className="h-4 w-4" strokeWidth={3.2} /> : <Minus className="h-4 w-4" strokeWidth={3.2} />}
+      >
+        {good ? (
+          <Plus className={large ? 'h-5 w-5' : 'h-4 w-4'} strokeWidth={3.2} />
+        ) : (
+          <Minus className={large ? 'h-5 w-5' : 'h-4 w-4'} strokeWidth={3.2} />
+        )}
       </span>
-      <span className="coin-action__text relative z-10">
-        <span className="coin-action__title cute-font">{good ? 'Good Boy' : 'Bad Boy'}</span>
-        <span className="coin-action__hint">{good ? '加币 · 做得好' : '扣币 · 下次加油'}</span>
+      <span
+        className={cn(
+          'relative z-10 flex min-w-0 flex-col leading-none',
+          large ? 'items-center text-center' : 'items-start',
+        )}
+      >
+        <span
+          className={cn(
+            'font-extrabold tracking-[-0.025em]',
+            large ? 'text-[19px]' : 'text-[14px]',
+          )}
+        >
+          {good ? 'Good Boy' : 'Bad Boy'}
+        </span>
+        <span
+          className={cn(
+            'mt-1 whitespace-nowrap font-bold tracking-[-0.01em]',
+            large ? 'text-[11px]' : 'text-[9px]',
+            good
+              ? selected
+                ? 'text-on-primary/85'
+                : 'text-on-primary-container/75'
+              : selected
+                ? 'text-info-foreground/80'
+                : 'text-on-sky-container/75',
+          )}
+        >
+          {good ? '加币 · 做得好' : '扣币 · 下次加油'}
+        </span>
       </span>
     </button>
   );

@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Loader2, PlugZap, Server } from 'lucide-react';
+import {
+  Activity,
+  CheckCircle2,
+  CircleAlert,
+  KeyRound,
+  Loader2,
+  PlugZap,
+  Server,
+  ShieldAlert,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -80,34 +89,48 @@ export default function ServerConfigForm({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="server-url">服务器地址</Label>
-        <div className="relative">
-          <Server
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        <div className="flex items-center gap-2">
+          <span
             aria-hidden="true"
-          />
-          <Input
-            id="server-url"
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              setTest({ kind: 'idle' });
-            }}
-            placeholder="https://puppy.example.com"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="url"
-            className="pl-9"
-          />
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container"
+          >
+            <Server className="h-3.5 w-3.5" strokeWidth={2.6} />
+          </span>
+          <Label htmlFor="server-url">服务器地址</Label>
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          填服务器根地址，不要带 <span className="font-mono">/api</span>。没有 HTTPS 时可以填 http，但传输内容不会被加密。
+        <Input
+          id="server-url"
+          value={url}
+          onChange={(event) => {
+            setUrl(event.target.value);
+            setTest({ kind: 'idle' });
+          }}
+          placeholder="https://puppy.example.com"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          inputMode="url"
+          className="font-semibold"
+        />
+        <p className="text-xs leading-relaxed text-on-surface-variant">
+          填服务器根地址，不要带{' '}
+          <span className="rounded-md bg-surface-container-highest px-1.5 py-0.5 font-mono text-[11px] font-bold text-on-surface">
+            /api
+          </span>
+          。没有 HTTPS 时可以填 http，但传输内容不会被加密。
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="server-client-key">客户端标识（可选）</Label>
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container"
+          >
+            <KeyRound className="h-3.5 w-3.5" strokeWidth={2.6} />
+          </span>
+          <Label htmlFor="server-client-key">客户端标识（可选）</Label>
+        </div>
         <Input
           id="server-client-key"
           value={clientKey}
@@ -116,49 +139,86 @@ export default function ServerConfigForm({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
+          className="font-semibold"
         />
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-on-surface-variant">
           它只用来挡普通浏览器，不是账号密码，也不会替代登录。
         </p>
       </div>
 
       {insecure ? (
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-100">
+        <label className="flex cursor-pointer items-start gap-3 rounded-[24px] border border-on-lemon-container/15 bg-lemon-container p-3.5 text-xs font-medium leading-relaxed text-on-lemon-container">
           <input
             type="checkbox"
             checked={acceptedRisk}
             onChange={(event) => setAcceptedRisk(event.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-amber-600"
+            className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-primary"
           />
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             我了解明文传输风险：http 下账号、聊天和图片可能被同一网络里的人看到。建议只在测试或内网使用。
           </span>
         </label>
       ) : null}
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? (
+        <div className="flex items-start gap-2.5 rounded-[20px] bg-error-container px-4 py-3 text-on-error-container">
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="text-[13px] font-bold leading-relaxed">{error}</p>
+        </div>
+      ) : null}
 
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" className="flex-1 rounded-full" onClick={() => void testConnection()} disabled={test.kind === 'testing' || busy}>
+      <div className="grid grid-cols-2 gap-2.5">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-12 w-full px-3 font-extrabold"
+          onClick={() => void testConnection()}
+          disabled={test.kind === 'testing' || busy}
+        >
           {test.kind === 'testing' ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
           ) : (
-            <PlugZap className="mr-2 h-4 w-4" aria-hidden="true" />
+            <PlugZap className="h-[18px] w-[18px]" aria-hidden="true" />
           )}
           测试连接
         </Button>
-        <Button type="button" className="flex-1 rounded-full" onClick={submit} disabled={!canSubmit}>
+        <Button
+          type="button"
+          className="min-h-12 w-full px-3 font-extrabold"
+          onClick={submit}
+          disabled={!canSubmit}
+        >
           {submitLabel}
         </Button>
       </div>
 
-      {test.kind === 'ok' ? (
-        <p className="flex items-center gap-1.5 text-sm text-emerald-600">
-          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-          服务器有响应，可以保存了
-        </p>
-      ) : null}
-      {test.kind === 'fail' ? <p className="text-sm text-destructive">{test.message}</p> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {test.kind === 'idle' ? (
+          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-container px-3.5 py-1.5 text-[12px] font-extrabold text-on-surface-variant">
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+            尚未测试连接
+          </span>
+        ) : null}
+        {test.kind === 'testing' ? (
+          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sky-container px-3.5 py-1.5 text-[12px] font-extrabold text-on-sky-container">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            正在测试连接…
+          </span>
+        ) : null}
+        {test.kind === 'ok' ? (
+          <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-tertiary-container px-4 py-2 text-[13px] font-extrabold text-on-tertiary-container">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            服务器有响应，可以保存了
+          </span>
+        ) : null}
+        {test.kind === 'fail' ? (
+          <span className="inline-flex items-start gap-1.5 rounded-[18px] bg-error-container px-4 py-2.5 text-[13px] font-extrabold text-on-error-container">
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {test.message}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

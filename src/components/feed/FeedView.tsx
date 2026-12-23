@@ -5,7 +5,6 @@ import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
 import ImagePicker from '@/components/common/ImagePicker';
 import PostCard from '@/components/feed/PostCard';
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useFeed } from '@/hooks/useData';
@@ -53,72 +52,96 @@ export default function FeedView({ currentUser, title, description }: FeedViewPr
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title={title} description={description} />
 
       <form
         onSubmit={handlePublish}
-        data-glass-host=""
-        className="relative space-y-2 overflow-hidden rounded-2xl border border-border bg-card p-3"
+        className="relative overflow-hidden rounded-[32px] bg-secondary-container p-4 text-on-secondary-container shadow-[0_3px_0_rgba(62,31,14,0.08)]"
       >
-        <GlassLayer
-          material="clear"
-          tint={0.56}
-          blur={9}
-          pull={false}
-          swell={false}
-          pulse={publishing}
-          optics={{
-            tintColor: 'hsl(32 100% 98%)',
-            borderColor: 'hsl(28 60% 78%)',
-            borderAlpha: 0.35,
-            borderWidth: 1,
-            outlineColor: '#ffffff',
-            outlineAlpha: 0.5,
-            outlineWidth: 1,
-            saturation: 1.12,
-            light: 0.5,
-            reflection: 0.1,
-            fresnel: 0.28,
-            inner: 0.2,
-            caustic: 0.08,
-            rim: 0.55,
-            shadow: 0.35,
-            mirror: 0,
-          }}
+        <span
+          aria-hidden="true"
+          className="m3-sunburst pointer-events-none absolute -right-12 -top-14 h-40 w-40 text-secondary-foreground"
         />
-        <Textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder={offline ? '离线状态只能查看，联网后才能发布' : '今天想记录点什么？'}
-          maxLength={500}
-          rows={3}
-          aria-label="动态内容"
-          disabled={offline || publishing}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 -left-10 h-32 w-32 rounded-full bg-surface-container-lowest/45"
         />
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{text.length}/500</span>
+
+        <div className="relative mb-3 flex items-center gap-2.5">
+          {currentUser.avatar ? (
+            <img
+              src={currentUser.avatar}
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-[14px] object-cover shadow-sm ring-2 ring-surface-container-lowest"
+            />
+          ) : (
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-surface-container-lowest text-[15px] font-extrabold text-secondary-foreground shadow-sm ring-2 ring-surface-container-lowest">
+              {currentUser.nickname.slice(0, 1)}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-extrabold leading-tight tracking-[-0.02em] text-on-secondary-container">
+              分享今天的小确幸
+            </p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-on-secondary-container/70">
+              主人和小狗都能看到
+            </p>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 -rotate-6 items-center justify-center rounded-[14px] bg-sun text-on-sun shadow-[0_2px_0_rgba(62,31,14,0.12)]">
+            <Sparkles className="h-5 w-5" strokeWidth={2.3} aria-hidden="true" />
+          </span>
         </div>
-        <ImagePicker images={images} onChange={setImages} disabled={offline || publishing} />
-        {offline ? (
-          <p className="text-xs text-muted-foreground">离线时只能浏览已缓存的动态和评论。</p>
-        ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button
-          type="submit"
-          className="w-full"
-          disabled={offline || publishing || (!text.trim() && images.length === 0)}
-        >
-          <PencilLine className="mr-1 h-4 w-4" aria-hidden="true" />
-          {offline ? '离线不可发布' : publishing ? '发布中…' : '发布动态'}
-        </Button>
+
+        <div className="relative space-y-2.5">
+          <Textarea
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder={offline ? '离线状态只能查看，联网后才能发布' : '今天想记录点什么？'}
+            maxLength={500}
+            rows={3}
+            aria-label="动态内容"
+            disabled={offline || publishing}
+          />
+          <div className="flex items-center justify-between gap-2 px-1 text-xs">
+            <span className="inline-flex items-center rounded-full bg-surface-container-lowest/75 px-2.5 py-1 text-[11px] font-extrabold tabular-nums text-on-secondary-container/80">
+              {text.length}/500
+            </span>
+          </div>
+          <ImagePicker images={images} onChange={setImages} disabled={offline || publishing} />
+          {offline ? (
+            <p className="px-1 text-[11px] font-semibold text-on-secondary-container/80">
+              离线时只能浏览已缓存的动态和评论。
+            </p>
+          ) : null}
+          {error ? (
+            <p className="rounded-[16px] bg-error-container px-3 py-2 text-xs font-bold text-on-error-container">
+              {error}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            className="h-12 w-full rounded-full text-[15px] font-extrabold shadow-[0_3px_0_rgba(62,31,14,0.16)]"
+            disabled={offline || publishing || (!text.trim() && images.length === 0)}
+          >
+            <PencilLine className="h-4 w-4" aria-hidden="true" />
+            {offline ? '离线不可发布' : publishing ? '发布中…' : '发布动态'}
+          </Button>
+        </div>
       </form>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">团体动态</h2>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2 px-1 pt-1">
+          <h2 className="text-[20px] font-extrabold tracking-[-0.025em] text-on-surface">团体动态</h2>
+          {!loading && posts.length > 0 ? (
+            <span className="rounded-full bg-primary-container px-2.5 py-1 text-[11px] font-extrabold text-on-primary-container">
+              {posts.length} 条
+            </span>
+          ) : null}
+        </div>
 
         {loading ? (
-          <p className="text-sm text-muted-foreground">加载中…</p>
+          <p className="px-1 py-4 text-sm font-medium text-on-surface-variant">加载中…</p>
         ) : posts.length === 0 ? (
           <EmptyState
             icon={<Sparkles className="h-5 w-5" aria-hidden="true" />}
@@ -126,9 +149,11 @@ export default function FeedView({ currentUser, title, description }: FeedViewPr
             description="发一条日常，主人和小狗都能看到、点赞和评论。"
           />
         ) : (
-          posts.map((post) => (
-            <PostCard key={post.id} post={post} currentUser={currentUser} onChanged={reload} />
-          ))
+          <div className="space-y-3">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} currentUser={currentUser} onChanged={reload} />
+            ))}
+          </div>
         )}
       </section>
     </div>

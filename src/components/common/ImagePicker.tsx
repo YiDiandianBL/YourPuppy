@@ -25,21 +25,21 @@ export default function ImagePicker({ images, onChange, disabled }: ImagePickerP
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         {images.map((url, index) => (
           <div key={`${url.slice(0, 24)}-${index}`} className="relative">
             <img
               src={url}
               alt={`已选图片 ${index + 1}`}
-              className="h-16 w-16 rounded-lg border border-border object-cover"
+              className="h-[68px] w-[68px] rounded-[20px] border-2 border-surface-container-lowest object-cover shadow-sm ring-1 ring-outline-variant/45"
             />
             <button
               type="button"
               aria-label={`移除图片 ${index + 1}`}
-              className="absolute -right-1.5 -top-1.5 rounded-full bg-foreground p-0.5 text-background"
+              className="tap absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-on-surface text-surface shadow-sm ring-2 ring-surface-container-lowest"
               onClick={() => onChange(images.filter((_, i) => i !== index))}
             >
-              <X className="h-3 w-3" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         ))}
@@ -47,10 +47,11 @@ export default function ImagePicker({ images, onChange, disabled }: ImagePickerP
           type="button"
           size="sm"
           variant="outline"
+          className="min-h-11 rounded-full border-dashed border-primary/35 bg-primary-container px-4 text-[13px] font-extrabold text-on-primary-container hover:bg-primary-container/80"
           disabled={disabled || images.length >= 3}
           onClick={() => inputRef.current?.click()}
         >
-          <ImagePlus className="mr-1 h-4 w-4" aria-hidden="true" />
+          <ImagePlus className="h-4 w-4" aria-hidden="true" />
           图片
         </Button>
         <input
@@ -63,7 +64,7 @@ export default function ImagePicker({ images, onChange, disabled }: ImagePickerP
           onChange={handleFiles}
         />
       </div>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      {error ? <p className="text-xs font-semibold text-error">{error}</p> : null}
     </div>
   );
 }
