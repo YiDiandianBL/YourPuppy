@@ -132,9 +132,10 @@ async function prune(scope: string, protectedKey: string) {
   const rows = (await allRecords(scope)).filter((row) => row.key !== protectedKey);
   const groupBytes = (group: MediaGroup) =>
     rows.filter((row) => row.group === group).reduce((sum, row) => sum + row.bytes, 0);
-  let chatBytes = groupBytes('chat');
-  let feedBytes = groupBytes('feed');
-  const protectedBytes = (await getRecordByKey(protectedKey))?.bytes ?? 0;
+  const protectedRecord = await getRecordByKey(protectedKey);
+  const protectedBytes = protectedRecord?.bytes ?? 0;
+  let chatBytes = groupBytes('chat') + (protectedRecord?.group === 'chat' ? protectedBytes : 0);
+  let feedBytes = groupBytes('feed') + (protectedRecord?.group === 'feed' ? protectedBytes : 0);
   let globalBytes = rows.reduce((sum, row) => sum + row.bytes, 0) + protectedBytes;
   const evicted: string[] = [];
   const sorted = [...rows].sort((a, b) => a.lastAccess - b.lastAccess);
@@ -194,6 +195,7 @@ export async function getCachedMediaBlob(path: string): Promise<Blob | null> {
 export async function getMediaObjectUrl(
   path: string,
   group: MediaGroup,
+  timeout?: number,
 ): Promise<string | null> {
   const cached = await getCachedMediaBlob(path);
   if (cached) return URL.createObjectURL(cached);
@@ -202,8 +204,12 @@ export async function getMediaObjectUrl(
   if (existing) return existing;
   const task = (async () => {
     try {
-      const blob = await api.getBlob(path);
-      await putMediaBlob(path, group, blob);
+      const blob = await api.getBlob(path, timeout);
+      try {
+        await putMediaBlob(path, group, blob);
+      } catch {
+        // 本地空间不够时仍然允许在线播放，不能因为缓存写入失败把已下载的视频判成加载失败。
+      }
       return URL.createObjectURL(blob);
     } catch (error) {
       if (error instanceof ApiError && error.status === 0) emitCacheEvent('puppy:offline');

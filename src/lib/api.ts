@@ -211,8 +211,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data;
 }
 
-/** 图片等二进制资源：必须带登录态，不能走 <img src> 直接访问。 */
-async function requestBlob(path: string): Promise<Blob> {
+/** 图片、视频等二进制资源：必须带登录态，不能走 <img src> 直接访问。 */
+async function requestBlob(path: string, timeout = 20000): Promise<Blob> {
   if (isOffline()) throw new ApiError(0, '当前没有网络');
   const base = getApiBase();
   if (!base) throw new ApiError(0, '请先在“服务器设置”里填写服务器地址');
@@ -224,14 +224,14 @@ async function requestBlob(path: string): Promise<Blob> {
         method: 'GET',
         headers: headers(),
       },
-      20000,
+      timeout,
     );
   } catch {
-    throw new ApiError(0, '图片加载失败');
+    throw new ApiError(0, '媒体加载失败');
   }
   if (!response.ok) {
     if (response.status === 401) setToken(null);
-    let message = '图片加载失败';
+    let message = '媒体加载失败';
     try {
       const data = (await response.json()) as { message?: string };
       if (data.message) message = data.message;
@@ -241,8 +241,56 @@ async function requestBlob(path: string): Promise<Blob> {
     throw new ApiError(response.status, message);
   }
   const blob = await response.blob();
-  if (!blob.size) throw new ApiError(0, '图片为空');
+  if (!blob.size) throw new ApiError(0, '媒体为空');
   return blob;
+}
+
+/** 上传视频草稿：直接发送原始二进制，不经过 JSON / base64。 */
+async function uploadBinary<T>(
+  path: string,
+  body: Blob,
+  contentType: string,
+  timeout = 180000,
+): Promise<T> {
+  const base = getApiBase();
+  if (!base) throw new ApiError(0, '请先在“服务器设置”里填写服务器地址');
+  if (isOffline()) throw new ApiError(0, '当前离线，联网后才能上传视频');
+  let response: Response;
+  try {
+    response = await fetchWithTimeout(
+      `${base}${path}`,
+      {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': contentType },
+        // 必须直接传 Blob/File：安卓 CapacitorHttp 的 fetch 补丁只对 File 走原生二进制上传，
+        // 转成 ArrayBuffer / Uint8Array 会被它当成 JSON / 文本处理，视频文件会损坏。
+        body,
+      },
+      timeout,
+    );
+  } catch (error) {
+    console.error('[api] 上传失败', path, error);
+    networkDownUntil = Date.now() + 15000;
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(0, '视频上传失败，请检查网络后重试');
+  }
+  if (!response.ok) {
+    let message = '视频上传失败，请稍后再试';
+    try {
+      const data = (await response.json()) as { message?: string };
+      if (data.message) message = data.message;
+    } catch {
+      // 非 JSON 错误体，保留兜底文案
+    }
+    if (response.status === 401) setToken(null);
+    throw new ApiError(response.status, message);
+  }
+  if (offlineNotified) {
+    offlineNotified = false;
+    emitCacheEvent('puppy:online');
+  }
+  networkDownUntil = 0;
+  return (await response.json()) as T;
 }
 
 export function hasCachedGet(path: string) {
@@ -251,7 +299,9 @@ export function hasCachedGet(path: string) {
 
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
-  getBlob: (path: string) => requestBlob(path),
+  getBlob: (path: string, timeout?: number) => requestBlob(path, timeout),
+  upload: <T>(path: string, body: Blob, contentType: string, timeout?: number) =>
+    uploadBinary<T>(path, body, contentType, timeout),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),

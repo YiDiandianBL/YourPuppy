@@ -169,6 +169,7 @@ describe('内容权限与文案校验', () => {
   it('聊天、动态、状态、评论长度校验', () => {
     expect(validateMessageContent('', [])).toBeTruthy();
     expect(validateMessageContent('', ['data:image/png;base64,x'])).toBeNull();
+    expect(validateMessageContent('', [], ['/api/media/med_test/original'])).toBeNull();
     expect(validateMessageContent('hi', [])).toBeNull();
     expect(validatePostContent('', [])).toBeTruthy();
     expect(validatePostContent('x'.repeat(501), [])).toBeTruthy();

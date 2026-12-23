@@ -58,7 +58,7 @@ export async function searchLocal(
           id: message.id,
           kind: 'chat',
           title: message.senderNickname,
-          snippet: snippet(message.text || '[图片]', q),
+          snippet: snippet(message.text || ((message.videos?.length ?? 0) > 0 ? '[视频]' : '[图片]'), q),
           path: `${chatPath}?conversation=${encodeURIComponent(message.conversationId)}`,
           at: message.createdAt,
         });

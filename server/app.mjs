@@ -7,11 +7,16 @@ import { extname, join, normalize } from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { newId, nowIso, resetDb, tx } from './db.mjs';
 import { ageInYears, hashPassword, issueToken, revokeToken, userByToken, verifyPassword } from './auth.mjs';
-import { createMediaStore } from './media.mjs';
+import { createMediaStore, matchesVideoSignature, VIDEO_MIME_TYPES } from './media.mjs';
 
 const MAX_BODY = 12 * 1024 * 1024;
 const MAX_IMAGES = 3;
 const MAX_IMAGE_CHARS = 3 * 1024 * 1024; // data URL 字符串上限，约 2MB 原始图片
+const MAX_VIDEOS = 1;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const MAX_VIDEO_LABEL = '50MB';
+const MAX_BACKUP_IMPORT_BYTES = 256 * 1024 * 1024;
+const VIDEO_URL_RE = /^\/api\/media\/(med_[a-zA-Z0-9]+)\/original$/;
 const AGREEMENT_VERSION = '2026-12-14';
 const DELETION_GRACE_DAYS = 7;
 const REPORT_REASONS = new Set([
@@ -32,6 +37,18 @@ class ApiError extends Error {
 
 const bad = (message) => new ApiError(400, message);
 const denied = (message = '没有权限') => new ApiError(403, message);
+
+/** 视频是原始二进制 body，不经 JSON / base64，单独按大小上限流式读取。 */
+async function readRawBody(req, limit, tooLargeMessage) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new ApiError(413, tooLargeMessage);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
 
 /* ---------------- 校验 ---------------- */
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
@@ -65,6 +82,16 @@ function images(value) {
   for (const url of value) {
     if (typeof url !== 'string' || !url.startsWith('data:image/')) throw bad('图片格式不正确');
     if (url.length > MAX_IMAGE_CHARS) throw bad('单张图片不能超过 2MB');
+  }
+  return value;
+}
+
+function videos(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw bad('视频格式不正确');
+  if (value.length > MAX_VIDEOS) throw bad(`一次最多发送 ${MAX_VIDEOS} 个视频`);
+  for (const url of value) {
+    if (typeof url !== 'string' || !VIDEO_URL_RE.test(url)) throw bad('视频格式不正确');
   }
   return value;
 }
@@ -280,12 +307,14 @@ const messageJson = (row, media) => ({
   senderNickname: row.sender_nickname,
   text: row.text,
   ...imageFields(media, 'message', row.id, row),
+  videos: parseJsonArray(row.videos),
   replyTo: row.reply_to_id
     ? {
         id: row.reply_to_id,
         senderNickname: row.reply_to_sender,
         text: row.reply_to_text,
         image: Boolean(row.reply_to_image),
+        video: Boolean(row.reply_to_video),
         thumb: row.reply_to_thumb || '',
         deleted: false,
       }
@@ -522,7 +551,8 @@ function unreadSummary(db, user) {
         conversationId: view.conversation.id,
         title: view.title,
         senderNickname: last.sender_nickname,
-        preview: last.text || (JSON.parse(last.images).length > 0 ? '[图片]' : '新消息'),
+        preview: last.text
+          || (JSON.parse(last.images).length > 0 ? '[图片]' : (parseJsonArray(last.videos).length > 0 ? '[视频]' : '新消息')),
         createdAt: last.created_at,
       };
     }
@@ -727,10 +757,12 @@ export function createApp({
     });
     for (const messageId of mediaMessages) {
       void media.deleteByOwner('message', messageId).catch(() => {});
+      void media.deleteByOwner('message_video', messageId).catch(() => {});
     }
     for (const postId of mediaPosts) {
       void media.deleteByOwner('post', postId).catch(() => {});
     }
+    void media.deleteByOwner('video_draft', id).catch(() => {});
   }
 
   function purgeDueDeletions() {
@@ -749,6 +781,12 @@ export function createApp({
   purgeDueDeletions();
   const deletionTimer = setInterval(purgeDueDeletions, 60 * 60 * 1000);
   deletionTimer.unref?.();
+  const cleanupVideoDrafts = () => {
+    void media.deleteExpiredVideoDrafts().catch(() => {});
+  };
+  cleanupVideoDrafts();
+  const videoDraftTimer = setInterval(cleanupVideoDrafts, 60 * 60 * 1000);
+  videoDraftTimer.unref?.();
 
   function resolveReportTarget(user, targetType, targetId) {
     const myGroup = groupIdOf(db, user);
@@ -1919,7 +1957,15 @@ export function createApp({
     const content = typeof body.text === 'string' ? body.text.trim() : '';
     if (content.length > 2000) throw bad('消息最多 2000 个字');
     const pics = images(body.images);
-    if (!content && pics.length === 0) throw bad('说点什么再发送吧');
+    const videoRefs = videos(body.videos);
+    const videoIds = videoRefs.map((url) => url.match(VIDEO_URL_RE)[1]);
+    if (!content && pics.length === 0 && videoRefs.length === 0) throw bad('说点什么再发送吧');
+    for (const videoId of videoIds) {
+      const draft = media.record(videoId);
+      if (!draft || draft.owner_type !== 'video_draft' || draft.owner_id !== user.id) {
+        throw bad('视频已失效，请重新上传');
+      }
+    }
 
     const replyToId = typeof body.replyToId === 'string' ? body.replyToId.trim() : '';
     let quoted = null;
@@ -1936,31 +1982,42 @@ export function createApp({
     const stored = await media.saveMany({ ownerType: 'message', ownerId: id, dataUrls: pics });
     const storedImages = pics.map((item, index) => stored[index]?.url ?? item);
     const storedThumbs = pics.map((item, index) => stored[index]?.thumbUrl ?? '');
+    const storedVideos = videoIds.map((videoId) => media.urlFor(videoId, 'original'));
     const quotedImages = quoted ? parseJsonArray(quoted.images) : [];
     const quotedThumbs = quoted ? parseJsonArray(quoted.image_thumbs) : [];
+    const quotedVideos = quoted ? parseJsonArray(quoted.videos) : [];
     const createdAt = nowIso();
     try {
-      db.prepare(
-        `INSERT INTO messages (
-           id, conversation_id, sender_id, sender_nickname, text, images, image_thumbs,
-           reply_to_id, reply_to_sender, reply_to_text, reply_to_image, reply_to_thumb, client_id, created_at, deleted
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-      ).run(
-        id,
-        conversation.id,
-        user.id,
-        user.nickname,
-        content,
-        JSON.stringify(storedImages),
-        JSON.stringify(storedThumbs),
-        quoted?.id ?? '',
-        quoted?.sender_nickname ?? '',
-        quoted?.text ?? '',
-        quotedImages.length > 0 ? 1 : 0,
-        quotedThumbs[0] ?? quotedImages[0] ?? '',
-        clientId,
-        createdAt,
-      );
+      tx(db, () => {
+        db.prepare(
+          `INSERT INTO messages (
+             id, conversation_id, sender_id, sender_nickname, text, images, image_thumbs, videos,
+             reply_to_id, reply_to_sender, reply_to_text, reply_to_image, reply_to_video, reply_to_thumb,
+             client_id, created_at, deleted
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        ).run(
+          id,
+          conversation.id,
+          user.id,
+          user.nickname,
+          content,
+          JSON.stringify(storedImages),
+          JSON.stringify(storedThumbs),
+          JSON.stringify(storedVideos),
+          quoted?.id ?? '',
+          quoted?.sender_nickname ?? '',
+          quoted?.text ?? '',
+          quotedImages.length > 0 ? 1 : 0,
+          quotedVideos.length > 0 ? 1 : 0,
+          quotedThumbs[0] ?? quotedImages[0] ?? '',
+          clientId,
+          createdAt,
+        );
+        if (videoIds.length > 0) {
+          const attached = media.attachVideoDrafts({ ids: videoIds, senderId: user.id, messageId: id });
+          if (attached.some((ok) => !ok)) throw bad('视频已失效，请重新上传');
+        }
+      });
     } catch (error) {
       // 同一个 clientId 并发重试时，唯一索引会挡住第二次写入，返回第一次的结果。
       if (clientId) {
@@ -1974,7 +2031,7 @@ export function createApp({
     broadcast(eventRecipients(db, conversation).filter((id) => id !== user.id), {
       type: 'message',
       title: conversation.type === 'group' ? `${user.nickname} · 团体频道` : user.nickname,
-      body: content ? content.slice(0, 80) : '[图片]',
+      body: content ? content.slice(0, 80) : videoRefs.length > 0 ? '[视频]' : '[图片]',
       conversationId: conversation.id,
       at: createdAt,
     });
@@ -2099,25 +2156,41 @@ export function createApp({
     return { body: { ok: true } };
   }, { auth: true });
 
-  /* ---- 媒体文件：必须由 App 带登录态拉取，不暴露公开图片 URL ---- */
+  /* ---- 媒体文件：必须由 App 带登录态拉取，不暴露公开 URL ---- */
+  route('POST', /^\/api\/media\/videos$/, async ({ req, user }) => {
+    const mime = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+    if (!VIDEO_MIME_TYPES.has(mime)) throw bad('只支持 MP4 或 WebM 格式的视频');
+    const declared = Number(req.headers['content-length'] ?? NaN);
+    if (Number.isFinite(declared) && declared > MAX_VIDEO_BYTES) {
+      throw new ApiError(413, `视频不能超过 ${MAX_VIDEO_LABEL}`);
+    }
+    const buffer = await readRawBody(req, MAX_VIDEO_BYTES, `视频不能超过 ${MAX_VIDEO_LABEL}`);
+    if (buffer.length === 0) throw bad('视频文件是空的');
+    if (!matchesVideoSignature(buffer, mime)) throw bad('视频文件格式不正确，请重新选择');
+    const video = await media.saveVideoDraft({ ownerId: user.id, mime, buffer });
+    return { status: 201, body: { video } };
+  }, { auth: true, rawBody: true });
+
   route('GET', /^\/api\/media\/([^/]+)\/(original|thumb)$/, async ({ params, req, res }) => {
     const row = media.record(params[0]);
-    if (!row) throw new ApiError(404, '图片不存在');
+    if (!row) throw new ApiError(404, '媒体不存在');
     const adminToken = String(req.headers['x-admin-token'] ?? '');
     const adminOk = Boolean(adminToken && adminTokens.get(adminToken) && adminTokens.get(adminToken) > Date.now());
     if (!adminOk) {
       const token = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       const user = userByToken(db, token);
       if (!user) throw new ApiError(401, '登录已过期，请重新登录');
-      if (row.owner_type === 'message') {
+      if (row.owner_type === 'message' || row.owner_type === 'message_video') {
         const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(row.owner_id);
-        if (!message) throw new ApiError(404, '图片不存在');
+        if (!message) throw new ApiError(404, '媒体不存在');
         const conversation = db.prepare('SELECT * FROM conversations WHERE id = ?').get(message.conversation_id);
         assertConversationAccess(db, user, conversation);
         if (isBlocked(db, user.id, message.sender_id)) throw denied();
+      } else if (row.owner_type === 'video_draft') {
+        if (row.owner_id !== user.id) throw denied();
       } else if (row.owner_type === 'post') {
         const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(row.owner_id);
-        if (!post) throw new ApiError(404, '图片不存在');
+        if (!post) throw new ApiError(404, '媒体不存在');
         if (ownerIdOf(db, user) !== post.owner_id) throw denied();
         if (isBlocked(db, user.id, post.author_id)) throw denied();
       } else {
@@ -2125,7 +2198,7 @@ export function createApp({
       }
     }
     const found = await media.read(row.id, params[1]);
-    if (!found) throw new ApiError(404, '图片文件不存在');
+    if (!found) throw new ApiError(404, '媒体文件不存在');
     res.writeHead(200, {
       'Content-Type': found.mime,
       'Content-Length': found.buffer.length,
@@ -2164,9 +2237,18 @@ export function createApp({
     };
   });
 
-  route('POST', /^\/api\/backup\/import$/, async ({ body, req }) => {
+  route('POST', /^\/api\/backup\/import$/, async ({ req }) => {
     if (!allowImport) throw denied('服务器已关闭数据导入');
     if (!allowTestReset) requireAdmin(req);
+    // 备份里嵌着所有图片和视频的 base64，旧版 12MB 的 JSON 上限装不下一段视频。
+    // 只有管理员能走到这里，先鉴权再按更大的上限读取。
+    const raw = await readRawBody(req, MAX_BACKUP_IMPORT_BYTES, '备份文件太大了，请改用服务器数据目录的 tar 备份');
+    let body;
+    try {
+      body = raw.length ? JSON.parse(raw.toString('utf8')) : {};
+    } catch {
+      throw bad('请求内容不是合法 JSON');
+    }
     if (!body || body.app !== 'puppy-app' || typeof body.data !== 'object') throw bad('备份文件格式不正确');
     if (![1, 2].includes(body.version)) throw bad('备份版本不兼容');
     const data = body.data;
@@ -2187,7 +2269,11 @@ export function createApp({
       insert('INSERT INTO items (id, owner_id, name, expires_at, price, status, stock, per_puppy_limit, created_at) VALUES (?,?,?,?,?,?,?,?,?)', data.items, (i) => [i.id, i.ownerId, i.name, i.expiresAt, i.price, i.status, i.stock ?? null, i.perPuppyLimit ?? null, i.createdAt]);
       insert('INSERT INTO redemptions (id, item_id, item_name, price, puppy_id, puppy_nickname, owner_id, owner_nickname, status, used_at, used_by, cancelled_at, cancelled_by, redeemed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', data.redemptions, (r) => [r.id, r.itemId, r.itemName, r.price, r.puppyId, r.puppyNickname ?? '', r.ownerId, r.ownerNickname ?? '', r.status ?? 'used', r.usedAt ?? (r.status === 'cancelled' ? '' : r.redeemedAt), r.usedBy ?? '', r.cancelledAt ?? '', r.cancelledBy ?? '', r.redeemedAt]);
       insert('INSERT INTO conversations (id, type, owner_id, puppy_id, created_at) VALUES (?,?,?,?,?)', data.conversations, (c) => [c.id, c.type, c.ownerId, c.puppyId ?? null, c.createdAt]);
-      insert('INSERT INTO messages (id, conversation_id, sender_id, sender_nickname, text, images, image_thumbs, reply_to_id, reply_to_sender, reply_to_text, reply_to_image, reply_to_thumb, client_id, created_at, deleted) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', data.messages, (m) => [m.id, m.conversationId, m.senderId, m.senderNickname ?? '', m.text ?? '', JSON.stringify(m.images ?? []), JSON.stringify(m.imageThumbs ?? []), m.replyTo?.id ?? '', m.replyTo?.senderNickname ?? '', m.replyTo?.text ?? '', m.replyTo?.image ? 1 : 0, m.replyTo?.thumb ?? '', m.clientId ?? '', m.createdAt, m.deleted ? 1 : 0]);
+      insert(
+        'INSERT INTO messages (id, conversation_id, sender_id, sender_nickname, text, images, image_thumbs, videos, reply_to_id, reply_to_sender, reply_to_text, reply_to_image, reply_to_video, reply_to_thumb, client_id, created_at, deleted) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        data.messages,
+        (m) => [m.id, m.conversationId, m.senderId, m.senderNickname ?? '', m.text ?? '', JSON.stringify(m.images ?? []), JSON.stringify(m.imageThumbs ?? []), JSON.stringify(m.videos ?? []), m.replyTo?.id ?? '', m.replyTo?.senderNickname ?? '', m.replyTo?.text ?? '', m.replyTo?.image ? 1 : 0, m.replyTo?.video ? 1 : 0, m.replyTo?.thumb ?? '', m.clientId ?? '', m.createdAt, m.deleted ? 1 : 0],
+      );
       insert('INSERT INTO posts (id, owner_id, author_id, author_nickname, text, images, image_thumbs, created_at) VALUES (?,?,?,?,?,?,?,?)', data.posts, (p) => [p.id, p.ownerId, p.authorId, p.authorNickname ?? '', p.text ?? '', JSON.stringify(p.images ?? []), JSON.stringify(p.imageThumbs ?? []), p.createdAt]);
       for (const post of data.posts) {
         for (const userId of post.likedBy ?? []) {
@@ -2201,7 +2287,7 @@ export function createApp({
     });
     if (Array.isArray(body.media)) await media.restore(body.media);
     return { body: { ok: true } };
-  });
+  }, { rawBody: true });
 
   route('GET', /^\/api\/health$/, () => ({ body: { ok: true, time: nowIso() } }));
 
@@ -2369,7 +2455,7 @@ export function createApp({
     const { route: handler, params } = matched;
     try {
       let body = {};
-      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !handler.rawBody) {
         const chunks = [];
         let size = 0;
         for await (const chunk of req) {
@@ -2418,6 +2504,7 @@ export function createApp({
 
   server.on('close', () => {
     clearInterval(deletionTimer);
+    clearInterval(videoDraftTimer);
     for (const set of eventClients.values()) {
       for (const res of set) res.end();
     }

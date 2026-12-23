@@ -115,10 +115,12 @@ CREATE TABLE IF NOT EXISTS messages (
   text TEXT NOT NULL DEFAULT '',
   images TEXT NOT NULL DEFAULT '[]',
   image_thumbs TEXT NOT NULL DEFAULT '[]',
+  videos TEXT NOT NULL DEFAULT '[]',
   reply_to_id TEXT NOT NULL DEFAULT '',
   reply_to_sender TEXT NOT NULL DEFAULT '',
   reply_to_text TEXT NOT NULL DEFAULT '',
   reply_to_image INTEGER NOT NULL DEFAULT 0,
+  reply_to_video INTEGER NOT NULL DEFAULT 0,
   reply_to_thumb TEXT NOT NULL DEFAULT '',
   client_id TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
@@ -300,6 +302,9 @@ function migrate(db) {
   if (!messageColumns.includes('image_thumbs')) {
     db.exec("ALTER TABLE messages ADD COLUMN image_thumbs TEXT NOT NULL DEFAULT '[]'");
   }
+  if (!messageColumns.includes('videos')) {
+    db.exec("ALTER TABLE messages ADD COLUMN videos TEXT NOT NULL DEFAULT '[]'");
+  }
   if (!messageColumns.includes('reply_to_id')) {
     db.exec("ALTER TABLE messages ADD COLUMN reply_to_id TEXT NOT NULL DEFAULT ''");
   }
@@ -311,6 +316,9 @@ function migrate(db) {
   }
   if (!messageColumns.includes('reply_to_image')) {
     db.exec('ALTER TABLE messages ADD COLUMN reply_to_image INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!messageColumns.includes('reply_to_video')) {
+    db.exec('ALTER TABLE messages ADD COLUMN reply_to_video INTEGER NOT NULL DEFAULT 0');
   }
   if (!messageColumns.includes('reply_to_thumb')) {
     db.exec("ALTER TABLE messages ADD COLUMN reply_to_thumb TEXT NOT NULL DEFAULT ''");

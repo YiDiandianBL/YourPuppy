@@ -2,11 +2,11 @@
 
 一个只给 Android 用的陪伴类小 App。主人和小狗两个角色，可以绑定、聊天、发动态、看状态、用金币兑换商店里的奖励；另外带一个网页管理后台。
 
-前端是 React + Capacitor，后端是 Node.js + SQLite，图片存在服务器本地目录。项目以 AGPL-3.0 开源，可以自己部署。
+前端是 React + Capacitor，后端是 Node.js + SQLite，图片和视频存在服务器本地目录。项目以 AGPL-3.0 开源，可以自己部署。
 
 [下载 APK](https://github.com/YiDiandianBL/YourPuppy/raw/main/YourPuppy.apk) · [最新版本](https://github.com/YiDiandianBL/YourPuppy/releases) · [部署文档](docs/DEPLOY.md)
 
-> 仓库里没有预置任何可用服务器。APK 第一次打开会让你填自己的服务器地址，账号、聊天和图片都只存在那台服务器上。
+> 仓库里没有预置任何可用服务器。APK 第一次打开会让你填自己的服务器地址，账号、聊天、图片和视频都只存在那台服务器上。
 
 ## 界面
 
@@ -19,6 +19,10 @@
 | 团体动态 | 聊天引用 |
 | --- | --- |
 | <img src="docs/screenshots/feed.png" width="280" alt="团体动态"> | <img src="docs/screenshots/chat-quote.png" width="280" alt="聊天引用回复"> |
+
+| 聊天发送视频 |
+| --- |
+| <img src="docs/screenshots/chat-video.png" width="280" alt="聊天发送视频"> |
 
 | 小狗商店 | 我的 |
 | --- | --- |
@@ -43,7 +47,7 @@
 ## 功能
 
 - 主人 / 小狗双角色注册、登录，主人可以绑定多只小狗
-- 私聊和团体频道，支持文字、图片，2.0.1 起支持引用某条消息单独回复
+- 私聊和团体频道，支持文字、图片、视频（MP4 / WebM，单个不超过 50MB），2.0.1 起支持引用某条消息单独回复
 - 团体动态、评论、点赞、状态
 - 主人给小狗加币 / 扣币，小狗用币兑换商店奖励
 - 2.0.4 起兑换券有完整闭环：待使用 / 已使用 / 已取消，主人确认使用后播撕票根 + 狗爪印动画，小狗端同步；主人取消会全额退币
@@ -51,9 +55,9 @@
 - 空白包登录页可以随时“重新配置服务器”，回到填写服务器地址的页面
 - 举报、拉黑、账号注销冷静期
 - 管理后台：公告、账号、举报、反馈、备份
-- 离线可看：打开过的会话、文字、评论、看过的图片，以及首页、成员、金币、商店、我的页面上次内容
+- 离线可看：打开过的会话、文字、评论、看过的图片、播放过的视频，以及首页、成员、金币、商店、我的页面上次内容
 - 断网只读：加币、兑换、改资料、举报、拉黑会禁用；已读状态先记在本地，联网后同步；网络失败有横幅可重试
-- 图片需要登录后带 token 拉取，不提供公开图片 URL
+- 图片和视频需要登录后带 token 拉取，不提供公开 URL
 - Android 端从 GitHub 检查更新（只在发布版 APK 内生效）
 
 没有网页用户端。除了管理后台，用户只能从 Android App 进入。
@@ -194,7 +198,7 @@ docker compose up -d
 
 ### 备份
 
-数据库和图片都在 Docker volume `yourpuppy_puppy-data` 里。升级或迁移前先备份：
+数据库、图片和视频都在 Docker volume `yourpuppy_puppy-data` 里。升级或迁移前先备份：
 
 ```bash
 docker run --rm \
@@ -203,7 +207,9 @@ docker run --rm \
   alpine tar czf /backup/puppy-backup-$(date +%F).tar.gz -C /data .
 ```
 
-备份文件会出现在当前目录，名字类似 `puppy-backup-2026-12-16.tar.gz`。里面是数据库和图片，按敏感数据保管。
+备份文件会出现在当前目录，名字类似 `puppy-backup-2026-12-16.tar.gz`。里面是数据库、图片和视频，按敏感数据保管。
+
+管理后台的 JSON 备份/导入也包含图片和视频，导入请求上限为 256MB；备份更大时请用上面的数据目录整体备份与恢复。
 
 ### 升级
 
@@ -255,7 +261,7 @@ Docker 最省事。如果服务器上已经有 Node.js 22、Nginx 或 Caddy，�
 | `SOURCE_URL` | 否 | 管理后台页脚的开源代码地址，可以改成你自己的 fork |
 | `PORT` | 否 | 服务端口，Compose 内固定 8080 |
 | `DB_FILE` | 否 | SQLite 路径，默认 `/data/puppy.db` |
-| `MEDIA_DIR` | 否 | 图片目录，默认 `/data/media` |
+| `MEDIA_DIR` | 否 | 图片、视频目录，默认 `/data/media` |
 | `APK_DIR` | 否 | APK 与 `version.json` 目录，默认 `/data/apk` |
 | `STATIC_DIR` | 否 | 管理后台静态文件目录，默认 `/app/dist` |
 | `ALLOW_IMPORT` | 否 | 是否允许导入备份，默认 `0` |
@@ -312,7 +318,7 @@ node scripts/build-android.mjs yourpuppy
 
 ```
 src/                 React 前端
-server/              Node.js API、SQLite、图片存储
+server/              Node.js API、SQLite、媒体存储
 android/             Capacitor Android 工程
 public/admin.html    管理后台（单文件）
 Dockerfile           Node 运行镜像
@@ -324,12 +330,12 @@ docs/screenshots/    界面截图
 
 ## 安全说明
 
-- 没有端到端加密。服务器管理员能读到聊天和图片，请只部署在自己信任的机器上。
+- 没有端到端加密。服务器管理员能读到聊天、图片和视频，请只部署在自己信任的机器上。
 - 发布版 APK 允许 `http://`，但会显示风险提示；公网使用请配 HTTPS。
 - `CLIENT_KEY` 只能挡住不会伪造请求头的普通浏览器，不能当作鉴权。
 - `ADMIN_PASSWORD` 必须改成长随机密码。
-- 备份文件包含数据库和图片，请按敏感数据保管。
-- 图片通过 App 带 token 拉取，不提供公开图片 URL；服务器文件系统本身仍应限制访问权限。
+- 备份文件包含数据库、图片和视频，请按敏感数据保管。
+- 图片和视频通过 App 带 token 拉取，不提供公开 URL；服务器文件系统本身仍应限制访问权限。
 
 ## 反馈
 

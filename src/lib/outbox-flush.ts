@@ -36,6 +36,7 @@ async function flush(senderId: string): Promise<IMessage[]> {
       item.images,
       item.replyToId || undefined,
       item.id,
+      item.videos ?? [],
     );
     if (result.ok && result.data) {
       sent.push(result.data);
